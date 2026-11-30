@@ -18,10 +18,14 @@ class OrderItem {
   factory OrderItem.fromJson(Map<String, dynamic> json) {
     return OrderItem(
       id: json['id'] is int ? json['id'] : null,
-      productId: json['product_id'] is int ? json['product_id'] : int.tryParse(json['product_id']?.toString() ?? '0') ?? 0,
+      productId: json['product_id'] is int
+          ? json['product_id']
+          : int.tryParse(json['product_id']?.toString() ?? '0') ?? 0,
       productName: json['product_name']?.toString() ?? 'Item',
       unitPrice: (json['unit_price'] as num?)?.toDouble() ?? 0.0,
-      quantity: json['quantity'] is int ? json['quantity'] : int.tryParse(json['quantity']?.toString() ?? '1') ?? 1,
+      quantity: json['quantity'] is int
+          ? json['quantity']
+          : int.tryParse(json['quantity']?.toString() ?? '1') ?? 1,
       subtotal: (json['subtotal'] as num?)?.toDouble() ?? 0.0,
     );
   }
@@ -74,7 +78,9 @@ class Order {
   factory Order.fromJson(Map<String, dynamic> json) {
     final rawItems = json['items'] as List? ?? [];
     return Order(
-      id: json['id'] is int ? json['id'] : int.tryParse(json['id']?.toString() ?? '0') ?? 0,
+      id: json['id'] is int
+          ? json['id']
+          : int.tryParse(json['id']?.toString() ?? '0') ?? 0,
       orderNumber: json['order_number']?.toString() ?? '#ORD-${json['id']}',
       orderType: json['order_type']?.toString() ?? 'DELIVERY',
       status: json['status']?.toString() ?? 'PENDING',
@@ -83,7 +89,9 @@ class Order {
       contactPhone: json['contact_phone']?.toString() ?? '',
       totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
       paymentMethod: json['payment_method']?.toString() ?? 'Cash on Delivery',
-      createdAt: json['created_at'] != null ? DateTime.tryParse(json['created_at'].toString()) : null,
+      createdAt: json['created_at'] != null
+          ? DateTime.tryParse(json['created_at'].toString())
+          : null,
       items: rawItems.map((item) => OrderItem.fromJson(item)).toList(),
     );
   }
@@ -92,7 +100,8 @@ class Order {
 class DeliveryTracking {
   final int orderId;
   final String status;
-  final int currentStep; // 1 = Placed, 2 = Preparing, 3 = On The Way, 4 = Delivered
+  final int
+      currentStep; // 1 = Placed, 2 = Preparing, 3 = On The Way, 4 = Delivered
   final String statusLabelKhmer;
   final String deliveryAddress;
   final String? deliveryNote;
@@ -103,6 +112,9 @@ class DeliveryTracking {
   final String driverPlateNumber;
   final int estimatedDeliveryMinutes;
   final double totalAmount;
+  final double? driverLatitude;
+  final double? driverLongitude;
+  final DateTime? driverLocationUpdatedAt;
 
   DeliveryTracking({
     required this.orderId,
@@ -118,23 +130,62 @@ class DeliveryTracking {
     required this.driverPlateNumber,
     required this.estimatedDeliveryMinutes,
     required this.totalAmount,
+    this.driverLatitude,
+    this.driverLongitude,
+    this.driverLocationUpdatedAt,
   });
+
+  DeliveryTracking copyWith({
+    double? driverLatitude,
+    double? driverLongitude,
+    DateTime? driverLocationUpdatedAt,
+  }) {
+    return DeliveryTracking(
+      orderId: orderId,
+      status: status,
+      currentStep: currentStep,
+      statusLabelKhmer: statusLabelKhmer,
+      deliveryAddress: deliveryAddress,
+      deliveryNote: deliveryNote,
+      contactPhone: contactPhone,
+      driverName: driverName,
+      driverPhone: driverPhone,
+      driverAvatar: driverAvatar,
+      driverPlateNumber: driverPlateNumber,
+      estimatedDeliveryMinutes: estimatedDeliveryMinutes,
+      totalAmount: totalAmount,
+      driverLatitude: driverLatitude ?? this.driverLatitude,
+      driverLongitude: driverLongitude ?? this.driverLongitude,
+      driverLocationUpdatedAt:
+          driverLocationUpdatedAt ?? this.driverLocationUpdatedAt,
+    );
+  }
 
   factory DeliveryTracking.fromJson(Map<String, dynamic> json) {
     return DeliveryTracking(
-      orderId: json['order_id'] is int ? json['order_id'] : int.tryParse(json['order_id']?.toString() ?? '0') ?? 0,
+      orderId: json['order_id'] is int
+          ? json['order_id']
+          : int.tryParse(json['order_id']?.toString() ?? '0') ?? 0,
       status: json['status']?.toString() ?? 'PENDING',
       currentStep: json['current_step'] is int ? json['current_step'] : 1,
-      statusLabelKhmer: json['status_label_khmer']?.toString() ?? 'បានទទួលការកុម្ម៉ង់',
+      statusLabelKhmer:
+          json['status_label_khmer']?.toString() ?? 'បានទទួលការកុម្ម៉ង់',
       deliveryAddress: json['delivery_address']?.toString() ?? '',
       deliveryNote: json['delivery_note']?.toString(),
       contactPhone: json['contact_phone']?.toString() ?? '',
-      driverName: json['driver_name']?.toString() ?? 'ពិសិដ្ឋ - Piseth Express',
-      driverPhone: json['driver_phone']?.toString() ?? '+855 12 345 678',
-      driverAvatar: json['driver_avatar']?.toString() ?? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb',
-      driverPlateNumber: json['driver_plate_number']?.toString() ?? '1AB-8899',
-      estimatedDeliveryMinutes: json['estimated_delivery_minutes'] is int ? json['estimated_delivery_minutes'] : 25,
+      driverName: json['driver_name']?.toString() ?? '',
+      driverPhone: json['driver_phone']?.toString() ?? '',
+      driverAvatar: json['driver_avatar']?.toString() ?? '',
+      driverPlateNumber: json['driver_plate_number']?.toString() ?? '',
+      estimatedDeliveryMinutes: json['estimated_delivery_minutes'] is int
+          ? json['estimated_delivery_minutes']
+          : 25,
       totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
+      driverLatitude: (json['driver_latitude'] as num?)?.toDouble(),
+      driverLongitude: (json['driver_longitude'] as num?)?.toDouble(),
+      driverLocationUpdatedAt: json['driver_location_updated_at'] != null
+          ? DateTime.tryParse(json['driver_location_updated_at'].toString())
+          : null,
     );
   }
 }

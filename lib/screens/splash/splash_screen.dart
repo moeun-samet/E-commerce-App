@@ -4,7 +4,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/storage/storage_service.dart';
 import '../../state/auth_controller.dart';
 import '../auth/login_screen.dart';
-import '../home/home_screen.dart';
+import '../role_home_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -13,7 +13,8 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
+class _SplashScreenState extends State<SplashScreen>
+    with SingleTickerProviderStateMixin {
   late AnimationController _animController;
   late Animation<double> _fadeAnimation;
   late Animation<double> _scaleAnimation;
@@ -48,7 +49,21 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     final storage = await StorageService.getInstance();
     final customUrl = storage.getServerUrl();
     if (customUrl != null && customUrl.isNotEmpty) {
-      ApiConstants.setFullBaseUrl(customUrl);
+      const configuredUrl = String.fromEnvironment('API_BASE_URL');
+      final savedBaseUrl = ApiConstants.normalizeBaseUrl(customUrl);
+      final configuredBaseUrl = configuredUrl.isEmpty
+          ? null
+          : ApiConstants.normalizeBaseUrl(configuredUrl);
+      const emulatorBaseUrl = 'http://10.0.2.2:8000/api/v1';
+
+      if (configuredBaseUrl != null &&
+          savedBaseUrl == emulatorBaseUrl &&
+          configuredBaseUrl != emulatorBaseUrl) {
+        ApiConstants.setFullBaseUrl(configuredBaseUrl);
+        await storage.saveServerUrl(configuredBaseUrl);
+      } else {
+        ApiConstants.setFullBaseUrl(savedBaseUrl);
+      }
     }
 
     await AuthController.instance.initialize();
@@ -59,7 +74,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     if (AuthController.instance.isAuthenticated) {
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => const HomeScreen()),
+        MaterialPageRoute(builder: (_) => const RoleHomeScreen()),
       );
     } else {
       Navigator.pushReplacement(
@@ -134,7 +149,8 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                   height: 24,
                   child: CircularProgressIndicator(
                     strokeWidth: 2.5,
-                    valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+                    valueColor:
+                        AlwaysStoppedAnimation<Color>(AppColors.primary),
                   ),
                 ),
               ],

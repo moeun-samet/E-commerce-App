@@ -1,9 +1,13 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import '../../core/constants/app_colors.dart';
 import '../../models/order_model.dart';
 import '../../services/order_service.dart';
 import '../../widgets/status_badge.dart';
+import 'package:web_socket_channel/web_socket_channel.dart';
 
 class DeliveryTrackingScreen extends StatefulWidget {
   final int orderId;
@@ -19,30 +23,185 @@ class _DeliveryTrackingScreenState extends State<DeliveryTrackingScreen> {
 
   DeliveryTracking? _tracking;
   Timer? _timer;
+  WebSocketChannel? _eventsChannel;
+  StreamSubscription<dynamic>? _eventsSubscription;
+  String? _errorMessage;
   bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
     _fetchStatus();
-    // Real-time polling every 5 seconds
-    _timer = Timer.periodic(const Duration(seconds: 5), (_) => _fetchStatus());
+    _connectToEvents();
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) => _fetchStatus());
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _eventsSubscription?.cancel();
+    unawaited(_eventsChannel?.sink.close());
     super.dispose();
   }
 
   Future<void> _fetchStatus() async {
-    final data = await _orderService.getDeliveryTracking(widget.orderId);
-    if (mounted) {
+    try {
+      final data = await _orderService.getDeliveryTracking(widget.orderId);
+      if (mounted) {
+        setState(() {
+          _tracking = data;
+          _errorMessage = null;
+          _isLoading = false;
+        });
+      }
+    } catch (error) {
+      debugPrint('Failed to load order tracking: $error');
+      if (mounted) {
+        setState(() {
+          _errorMessage = error.toString();
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _connectToEvents() async {
+    try {
+      final channel = await _orderService.connectToOrderEvents(widget.orderId);
+      if (!mounted) {
+        await channel.sink.close();
+        return;
+      }
+      _eventsChannel = channel;
+      _eventsSubscription = channel.stream.listen(
+        (message) {
+          if (message is! String) return;
+          try {
+            final event = jsonDecode(message);
+            if (event is! Map) return;
+            final type = event['type']?.toString();
+            if (type == 'driver.location') {
+              _applyDriverLocation(event['data']);
+              if (_tracking == null) _fetchStatus();
+            } else if (type?.startsWith('order.') == true) {
+              _fetchStatus();
+            }
+          } on FormatException catch (error) {
+            debugPrint('Ignoring malformed order event: $error');
+          }
+        },
+        onError: (Object error) {
+          debugPrint('Order event connection lost: $error');
+        },
+      );
+    } catch (error) {
+      debugPrint(
+          'Unable to connect to order events; polling remains enabled: $error');
+    }
+  }
+
+  void _applyDriverLocation(dynamic rawData) {
+    if (rawData is! Map) return;
+    final orderId = int.tryParse(rawData['order_id']?.toString() ?? '');
+    final latitude = (rawData['latitude'] as num?)?.toDouble();
+    final longitude = (rawData['longitude'] as num?)?.toDouble();
+    if (orderId != widget.orderId ||
+        latitude == null ||
+        longitude == null ||
+        latitude < -90 ||
+        latitude > 90 ||
+        longitude < -180 ||
+        longitude > 180) {
+      return;
+    }
+
+    final updatedAt = rawData['updated_at'] == null
+        ? null
+        : DateTime.tryParse(rawData['updated_at'].toString());
+    if (mounted && _tracking != null) {
       setState(() {
-        _tracking = data;
-        _isLoading = false;
+        _tracking = _tracking!.copyWith(
+          driverLatitude: latitude,
+          driverLongitude: longitude,
+          driverLocationUpdatedAt: updatedAt,
+        );
       });
     }
+  }
+
+  Widget _buildDriverMap() {
+    final latitude = _tracking!.driverLatitude;
+    final longitude = _tracking!.driverLongitude;
+    if (latitude == null ||
+        longitude == null ||
+        latitude < -90 ||
+        latitude > 90 ||
+        longitude < -180 ||
+        longitude > 180) {
+      return Card(
+        child: SizedBox(
+          height: 150,
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.location_searching,
+                    color: AppColors.textMuted, size: 28),
+                const SizedBox(height: 8),
+                const Text('Live driver location is not available yet.'),
+                if (_tracking!.driverLocationUpdatedAt != null)
+                  Text(
+                    'Last update: ${_tracking!.driverLocationUpdatedAt!.toLocal()}',
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 11,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final driverPosition = LatLng(latitude, longitude);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: SizedBox(
+        height: 250,
+        child: FlutterMap(
+          options: MapOptions(
+            initialCenter: driverPosition,
+            initialZoom: 15,
+          ),
+          children: [
+            TileLayer(
+              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              userAgentPackageName: 'com.omnipos.omni_delivery_mobile',
+            ),
+            MarkerLayer(
+              markers: [
+                Marker(
+                  point: driverPosition,
+                  width: 44,
+                  height: 44,
+                  child: const Icon(
+                    Icons.delivery_dining,
+                    color: AppColors.primary,
+                    size: 38,
+                  ),
+                ),
+              ],
+            ),
+            const RichAttributionWidget(
+              attributions: [
+                TextSourceAttribution('© OpenStreetMap contributors'),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildStepItem({
@@ -97,7 +256,8 @@ class _DeliveryTrackingScreenState extends State<DeliveryTrackingScreen> {
                 child: isCompleted
                     ? const Icon(Icons.check, size: 18, color: Colors.white)
                     : isCurrent
-                        ? const Icon(Icons.pedal_bike, size: 18, color: Colors.white)
+                        ? const Icon(Icons.pedal_bike,
+                            size: 18, color: Colors.white)
                         : Text(
                             '$stepNumber',
                             style: const TextStyle(
@@ -112,7 +272,8 @@ class _DeliveryTrackingScreenState extends State<DeliveryTrackingScreen> {
               Container(
                 width: 3,
                 height: 44,
-                color: isCompleted ? AppColors.success : const Color(0xFFE2E8F0),
+                color:
+                    isCompleted ? AppColors.success : const Color(0xFFE2E8F0),
               ),
           ],
         ),
@@ -158,243 +319,337 @@ class _DeliveryTrackingScreenState extends State<DeliveryTrackingScreen> {
         ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
-          : _tracking == null
-              ? const Center(child: Text('រកមិនឃើញព័ត៌មាននៃការកុម្ម៉ង់នេះឡើយ'))
-              : SingleChildScrollView(
-                  padding: const EdgeInsets.all(16.0),
+          ? const Center(
+              child: CircularProgressIndicator(color: AppColors.primary))
+          : _errorMessage != null
+              ? Center(
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      // ETA & Status Banner Card
-                      Card(
-                        child: Container(
-                          padding: const EdgeInsets.all(20),
-                          decoration: BoxDecoration(
-                            gradient: AppColors.primaryGradient,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white.withOpacity(0.2),
-                                        borderRadius: BorderRadius.circular(20),
-                                      ),
-                                      child: Text(
-                                        _tracking!.statusLabelKhmer,
-                                        style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 10),
-                                    const Text(
-                                      'ពេលវេលាដឹកជញ្ជូនប៉ាន់ស្មាន',
-                                      style: TextStyle(color: Color(0xFFE0F2FE), fontSize: 12),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      '${_tracking!.estimatedDeliveryMinutes} នាទី',
-                                      style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Container(
-                                width: 64,
-                                height: 64,
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.2),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(Icons.access_time_filled, color: Colors.white, size: 36),
-                              ),
-                            ],
-                          ),
-                        ),
+                      Text(_errorMessage!, textAlign: TextAlign.center),
+                      const SizedBox(height: 12),
+                      ElevatedButton(
+                        onPressed: _fetchStatus,
+                        child: const Text('ព្យាយាមម្តងទៀត'),
                       ),
-                      const SizedBox(height: 16),
-
-                      // Delivery Timeline Card
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(20.0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    ],
+                  ),
+                )
+              : _tracking == null
+                  ? const Center(
+                      child: Text('រកមិនឃើញព័ត៌មាននៃការកុម្ម៉ង់នេះឡើយ'))
+                  : SingleChildScrollView(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Column(
+                        children: [
+                          // ETA & Status Banner Card
+                          Card(
+                            child: Container(
+                              padding: const EdgeInsets.all(20),
+                              decoration: BoxDecoration(
+                                gradient: AppColors.primaryGradient,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Row(
                                 children: [
-                                  const Text(
-                                    'ដំណើរការដឹកជញ្ជូន (Tracking Steps)',
-                                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-                                  ),
-                                  StatusBadge(status: _tracking!.status),
-                                ],
-                              ),
-                              const Divider(height: 24),
-                              _buildStepItem(
-                                stepNumber: 1,
-                                titleKhmer: 'បានទទួលការកុម្ម៉ង់ (Order Placed)',
-                                subtitle: 'ប្រព័ន្ធបានបញ្ជូន Order ទៅកាន់សាខាហាងរួចរាល់',
-                                isCompleted: _tracking!.currentStep > 1,
-                                isCurrent: _tracking!.currentStep == 1,
-                                isLast: false,
-                              ),
-                              _buildStepItem(
-                                stepNumber: 2,
-                                titleKhmer: 'កំពុងរៀបចំម្ហូប (Preparing Food)',
-                                subtitle: 'ផ្ទះបាយកំពុងចម្អិន និងវេចខ្ចប់យ៉ាងប្រុងប្រយ័ត្ន',
-                                isCompleted: _tracking!.currentStep > 2,
-                                isCurrent: _tracking!.currentStep == 2,
-                                isLast: false,
-                              ),
-                              _buildStepItem(
-                                stepNumber: 3,
-                                titleKhmer: 'កំពុងដឹកជញ្ជូន (Out For Delivery)',
-                                subtitle: 'អ្នកដឹកជញ្ជូនកំពុងធ្វើដំណើរទៅកាន់ទីតាំងរបស់អ្នក',
-                                isCompleted: _tracking!.currentStep > 3,
-                                isCurrent: _tracking!.currentStep == 3,
-                                isLast: false,
-                              ),
-                              _buildStepItem(
-                                stepNumber: 4,
-                                titleKhmer: 'ដឹកជញ្ជូនដល់ជោគជ័យ (Delivered)',
-                                subtitle: 'ទំនិញត្រូវបានប្រគល់ជូនអតិថិជនរួចរាល់',
-                                isCompleted: _tracking!.currentStep >= 4,
-                                isCurrent: _tracking!.currentStep == 4,
-                                isLast: true,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Driver Card
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16.0),
-                          child: Row(
-                            children: [
-                              CircleAvatar(
-                                radius: 26,
-                                backgroundColor: const Color(0xFFE0F2FE),
-                                backgroundImage: NetworkImage(_tracking!.driverAvatar),
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      _tracking!.driverName,
-                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.textPrimary),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Row(
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 8, vertical: 4),
                                           decoration: BoxDecoration(
-                                            color: const Color(0xFFF1F5F9),
-                                            borderRadius: BorderRadius.circular(4),
+                                            color: Colors.white
+                                                .withValues(alpha: 0.2),
+                                            borderRadius:
+                                                BorderRadius.circular(20),
                                           ),
                                           child: Text(
-                                            _tracking!.driverPlateNumber,
-                                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary),
+                                            _tracking!.statusLabelKhmer,
+                                            style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.bold),
                                           ),
                                         ),
-                                        const SizedBox(width: 8),
-                                        const Icon(Icons.star, size: 12, color: Color(0xFFF59E0B)),
-                                        const SizedBox(width: 2),
-                                        const Text('4.9', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                                        const SizedBox(height: 10),
+                                        const Text(
+                                          'ពេលវេលាដឹកជញ្ជូនប៉ាន់ស្មាន',
+                                          style: TextStyle(
+                                              color: Color(0xFFE0F2FE),
+                                              fontSize: 12),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          '${_tracking!.estimatedDeliveryMinutes} នាទី',
+                                          style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 26,
+                                              fontWeight: FontWeight.bold),
+                                        ),
                                       ],
+                                    ),
+                                  ),
+                                  Container(
+                                    width: 64,
+                                    height: 64,
+                                    decoration: BoxDecoration(
+                                      color:
+                                          Colors.white.withValues(alpha: 0.2),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(Icons.access_time_filled,
+                                        color: Colors.white, size: 36),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+
+                          // Delivery Timeline Card
+                          Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(20.0),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      const Text(
+                                        'ដំណើរការដឹកជញ្ជូន (Tracking Steps)',
+                                        style: TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.bold,
+                                            color: AppColors.textPrimary),
+                                      ),
+                                      StatusBadge(status: _tracking!.status),
+                                    ],
+                                  ),
+                                  const Divider(height: 24),
+                                  _buildStepItem(
+                                    stepNumber: 1,
+                                    titleKhmer:
+                                        'បានទទួលការកុម្ម៉ង់ (Order Placed)',
+                                    subtitle:
+                                        'ប្រព័ន្ធបានបញ្ជូន Order ទៅកាន់សាខាហាងរួចរាល់',
+                                    isCompleted: _tracking!.currentStep > 1,
+                                    isCurrent: _tracking!.currentStep == 1,
+                                    isLast: false,
+                                  ),
+                                  _buildStepItem(
+                                    stepNumber: 2,
+                                    titleKhmer:
+                                        'កំពុងរៀបចំម្ហូប (Preparing Food)',
+                                    subtitle:
+                                        'ផ្ទះបាយកំពុងចម្អិន និងវេចខ្ចប់យ៉ាងប្រុងប្រយ័ត្ន',
+                                    isCompleted: _tracking!.currentStep > 2,
+                                    isCurrent: _tracking!.currentStep == 2,
+                                    isLast: false,
+                                  ),
+                                  _buildStepItem(
+                                    stepNumber: 3,
+                                    titleKhmer:
+                                        'កំពុងដឹកជញ្ជូន (Out For Delivery)',
+                                    subtitle:
+                                        'អ្នកដឹកជញ្ជូនកំពុងធ្វើដំណើរទៅកាន់ទីតាំងរបស់អ្នក',
+                                    isCompleted: _tracking!.currentStep > 3,
+                                    isCurrent: _tracking!.currentStep == 3,
+                                    isLast: false,
+                                  ),
+                                  _buildStepItem(
+                                    stepNumber: 4,
+                                    titleKhmer:
+                                        'ដឹកជញ្ជូនដល់ជោគជ័យ (Delivered)',
+                                    subtitle:
+                                        'ទំនិញត្រូវបានប្រគល់ជូនអតិថិជនរួចរាល់',
+                                    isCompleted: _tracking!.currentStep >= 4,
+                                    isCurrent: _tracking!.currentStep == 4,
+                                    isLast: true,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+
+                          _buildDriverMap(),
+                          const SizedBox(height: 16),
+
+                          if (_tracking!.driverName.isNotEmpty) ...[
+                            // Driver Card
+                            Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(16.0),
+                                child: Row(
+                                  children: [
+                                    CircleAvatar(
+                                      radius: 26,
+                                      backgroundColor: const Color(0xFFE0F2FE),
+                                      backgroundImage:
+                                          _tracking!.driverAvatar.isNotEmpty
+                                              ? NetworkImage(
+                                                  _tracking!.driverAvatar)
+                                              : null,
+                                    ),
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            _tracking!.driverName,
+                                            style: const TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 14,
+                                                color: AppColors.textPrimary),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Row(
+                                            children: [
+                                              Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 6,
+                                                        vertical: 2),
+                                                decoration: BoxDecoration(
+                                                  color:
+                                                      const Color(0xFFF1F5F9),
+                                                  borderRadius:
+                                                      BorderRadius.circular(4),
+                                                ),
+                                                child: Text(
+                                                  _tracking!.driverPlateNumber,
+                                                  style: const TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      color: AppColors.primary),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              const Icon(Icons.star,
+                                                  size: 12,
+                                                  color: Color(0xFFF59E0B)),
+                                              const SizedBox(width: 2),
+                                              const Text('4.9',
+                                                  style: TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight:
+                                                          FontWeight.bold)),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    IconButton(
+                                      icon: const Icon(Icons.phone,
+                                          color: AppColors.success),
+                                      style: IconButton.styleFrom(
+                                        backgroundColor:
+                                            const Color(0xFFD1FAE5),
+                                        padding: const EdgeInsets.all(12),
+                                      ),
+                                      onPressed: () {
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                          SnackBar(
+                                              content: Text(
+                                                  'Calling driver: ${_tracking!.driverPhone}')),
+                                        );
+                                      },
                                     ),
                                   ],
                                 ),
                               ),
-                              IconButton(
-                                icon: const Icon(Icons.phone, color: AppColors.success),
-                                style: IconButton.styleFrom(
-                                  backgroundColor: const Color(0xFFD1FAE5),
-                                  padding: const EdgeInsets.all(12),
-                                ),
-                                onPressed: () {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text('Calling driver: ${_tracking!.driverPhone}')),
-                                  );
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
+                            ),
+                            const SizedBox(height: 16),
+                          ],
 
-                      // Delivery Destination Card
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16.0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Row(
+                          // Delivery Destination Card
+                          Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(16.0),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Icon(Icons.location_on, color: AppColors.danger, size: 20),
-                                  SizedBox(width: 8),
-                                  Text(
-                                    'ទីតាំងទទួលទំនិញ (Destination)',
-                                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                _tracking!.deliveryAddress,
-                                style: const TextStyle(fontSize: 13, color: AppColors.textPrimary, height: 1.4),
-                              ),
-                              if (_tracking!.deliveryNote != null && _tracking!.deliveryNote!.isNotEmpty) ...[
-                                const SizedBox(height: 8),
-                                Container(
-                                  padding: const EdgeInsets.all(10),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFFEF3C7),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Row(
+                                  const Row(
                                     children: [
-                                      const Icon(Icons.info_outline, size: 16, color: Color(0xFFD97706)),
-                                      const SizedBox(width: 6),
-                                      Expanded(
-                                        child: Text(
-                                          'ចំណាំ: ${_tracking!.deliveryNote}',
-                                          style: const TextStyle(fontSize: 12, color: Color(0xFF92400E)),
-                                        ),
+                                      Icon(Icons.location_on,
+                                          color: AppColors.danger, size: 20),
+                                      SizedBox(width: 8),
+                                      Text(
+                                        'ទីតាំងទទួលទំនិញ (Destination)',
+                                        style: TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.bold,
+                                            color: AppColors.textPrimary),
                                       ),
                                     ],
                                   ),
-                                ),
-                              ],
-                              const Divider(height: 20),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  const Text('ទូរស័ព្ទអ្នកទទួល:', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-                                  Text(_tracking!.contactPhone, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    _tracking!.deliveryAddress,
+                                    style: const TextStyle(
+                                        fontSize: 13,
+                                        color: AppColors.textPrimary,
+                                        height: 1.4),
+                                  ),
+                                  if (_tracking!.deliveryNote != null &&
+                                      _tracking!.deliveryNote!.isNotEmpty) ...[
+                                    const SizedBox(height: 8),
+                                    Container(
+                                      padding: const EdgeInsets.all(10),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFFEF3C7),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          const Icon(Icons.info_outline,
+                                              size: 16,
+                                              color: Color(0xFFD97706)),
+                                          const SizedBox(width: 6),
+                                          Expanded(
+                                            child: Text(
+                                              'ចំណាំ: ${_tracking!.deliveryNote}',
+                                              style: const TextStyle(
+                                                  fontSize: 12,
+                                                  color: Color(0xFF92400E)),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                  const Divider(height: 20),
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      const Text('ទូរស័ព្ទអ្នកទទួល:',
+                                          style: TextStyle(
+                                              fontSize: 12,
+                                              color: AppColors.textSecondary)),
+                                      Text(_tracking!.contactPhone,
+                                          style: const TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.bold)),
+                                    ],
+                                  ),
                                 ],
                               ),
-                            ],
+                            ),
                           ),
-                        ),
+                          const SizedBox(height: 20),
+                        ],
                       ),
-                      const SizedBox(height: 20),
-                    ],
-                  ),
-                ),
+                    ),
     );
   }
 }

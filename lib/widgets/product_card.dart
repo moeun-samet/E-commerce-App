@@ -16,22 +16,18 @@ class ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.border, width: 1),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x080F172A),
-              blurRadius: 10,
-              offset: Offset(0, 4),
-            ),
-          ],
-        ),
-        clipBehavior: Clip.antiAlias,
+    return Material(
+      color: Colors.white,
+      elevation: 1,
+      shadowColor: const Color(0x080F172A),
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: const BorderSide(color: AppColors.borderLight),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: onTap,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -55,7 +51,8 @@ class ProductCard extends StatelessWidget {
                     ),
                     errorWidget: (context, url, error) => Container(
                       color: const Color(0xFFF1F5F9),
-                      child: const Icon(Icons.fastfood_outlined, color: AppColors.textMuted, size: 36),
+                      child: const Icon(Icons.fastfood_outlined,
+                          color: AppColors.textMuted, size: 36),
                     ),
                   ),
                 ),
@@ -66,7 +63,8 @@ class ProductCard extends StatelessWidget {
                     top: 8,
                     left: 8,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
                         color: AppColors.danger,
                         borderRadius: BorderRadius.circular(6),
@@ -87,15 +85,17 @@ class ProductCard extends StatelessWidget {
                   top: 8,
                   right: 8,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.65),
+                      color: Colors.black.withValues(alpha: 0.65),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.star, color: Color(0xFFFBBF24), size: 12),
+                        const Icon(Icons.star,
+                            color: Color(0xFFFBBF24), size: 12),
                         const SizedBox(width: 3),
                         Text(
                           product.rating.toStringAsFixed(1),
@@ -172,7 +172,9 @@ class ProductCard extends StatelessWidget {
 
                       // Quick Add to Cart button
                       Material(
-                        color: product.inStock ? AppColors.primary : const Color(0xFFCBD5E1),
+                        color: product.inStock
+                            ? AppColors.primary
+                            : const Color(0xFFCBD5E1),
                         borderRadius: BorderRadius.circular(10),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(10),
@@ -183,12 +185,14 @@ class ProductCard extends StatelessWidget {
                                     SnackBar(
                                       content: Row(
                                         children: [
-                                          const Icon(Icons.check_circle, color: Colors.white, size: 16),
+                                          const Icon(Icons.check_circle,
+                                              color: Colors.white, size: 16),
                                           const SizedBox(width: 8),
                                           Expanded(
                                             child: Text(
                                               'បានបន្ថែម "${product.name}" ទៅក្នុងកន្ត្រក!',
-                                              style: const TextStyle(fontSize: 13),
+                                              style:
+                                                  const TextStyle(fontSize: 13),
                                             ),
                                           ),
                                         ],
@@ -196,14 +200,17 @@ class ProductCard extends StatelessWidget {
                                       duration: const Duration(seconds: 1),
                                       behavior: SnackBarBehavior.floating,
                                       backgroundColor: AppColors.textPrimary,
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                      shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(10)),
                                     ),
                                   );
                                 }
                               : null,
                           child: const Padding(
                             padding: EdgeInsets.all(6.0),
-                            child: Icon(Icons.add, color: Colors.white, size: 18),
+                            child:
+                                Icon(Icons.add, color: Colors.white, size: 18),
                           ),
                         ),
                       ),

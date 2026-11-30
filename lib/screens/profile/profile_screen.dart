@@ -218,7 +218,7 @@ class ProfileScreen extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text('Database Backend', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
-                        Text('Neon Cloud PostgreSQL', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.success)),
+                        Text('PostgreSQL', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.success)),
                       ],
                     ),
                   ],

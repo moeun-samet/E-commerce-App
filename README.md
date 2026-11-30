@@ -51,6 +51,19 @@ flutter pub get
 flutter run
 ```
 
+For an Android emulator, the default API address is `http://10.0.2.2:8000/api/v1`.
+For a physical phone, connect it and the computer to the same Wi-Fi, then use
+the computer's Wi-Fi IPv4 address (for example `192.168.1.10`) in the login
+screen's Server Settings. Allow inbound TCP port `8000` through the computer's
+firewall if prompted. You can also build with a per-computer address:
+
+```bash
+flutter build apk --dart-define=API_BASE_URL=http://192.168.1.10:8000/api/v1
+```
+
+The app validates the server connection before saving the address. Plain HTTP
+is enabled for local development only; use an HTTPS API URL for production.
+
 ### 3. Run on Web (Chrome)
 ```bash
 flutter run -d chrome

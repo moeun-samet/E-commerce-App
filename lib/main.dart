@@ -21,7 +21,6 @@ void main() {
 
 class OmniDeliveryApp extends StatelessWidget {
   const OmniDeliveryApp({super.key});
-
   @override
   Widget build(BuildContext context) {
     return MaterialApp(

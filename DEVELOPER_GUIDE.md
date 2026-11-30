@@ -1,6 +1,6 @@
 # Omni Delivery & POS Mobile Client — Developer Architecture Guide
 
-This mobile application is built with **Flutter (Dart 3.x)** using **Clean Feature-First Architecture** designed for high security, production stability, maintainability, and complete API integration with the FastAPI backend and Neon Cloud PostgreSQL.
+This mobile application is built with **Flutter (Dart 3.x)** using **Clean Feature-First Architecture** designed for maintainability and integration with the FastAPI backend and PostgreSQL.
 
 ---
 

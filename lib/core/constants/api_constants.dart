@@ -1,18 +1,14 @@
-import 'dart:io' show Platform;
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart';
 
 class ApiConstants {
-  // Default API host depending on execution environment:
-  // - Android Emulator uses 10.0.2.2 to reach host machine
-  // - Windows, macOS, Linux, iOS simulator, Web use 127.0.0.1
   static String get defaultBaseUrl {
-    if (kIsWeb) {
-      return 'http://127.0.0.1:8000/api/v1';
-    }
-    if (Platform.isAndroid) {
+    const configuredUrl = String.fromEnvironment('API_BASE_URL');
+    if (configuredUrl.isNotEmpty) return configuredUrl;
+    if (kIsWeb) return 'http://localhost:8000/api/v1';
+    if (defaultTargetPlatform == TargetPlatform.android) {
       return 'http://10.0.2.2:8000/api/v1';
     }
-    return 'http://127.0.0.1:8000/api/v1';
+    return 'http://localhost:8000/api/v1';
   }
 
   // Active Base URL (Can be changed in developer settings at runtime)
@@ -20,19 +16,27 @@ class ApiConstants {
 
   static String get baseUrl => _activeBaseUrl;
 
+  static String normalizeBaseUrl(String url) {
+    final trimmedUrl = url.trim().replaceFirst(RegExp(r'/+$'), '');
+    final uri = Uri.tryParse(trimmedUrl);
+    if (uri == null ||
+        !uri.hasScheme ||
+        uri.host.isEmpty ||
+        !['http', 'https'].contains(uri.scheme.toLowerCase())) {
+      throw const FormatException('Enter a valid HTTP or HTTPS server URL.');
+    }
+
+    final path = uri.path.replaceFirst(RegExp(r'/+$'), '');
+    final basePath = path.endsWith('/api/v1') ? path : '$path/api/v1';
+    return uri.replace(path: basePath).toString().replaceFirst(RegExp(r'/+$'), '');
+  }
+
   static void setCustomBaseUrl(String url) {
-    if (url.endsWith('/')) {
-      _activeBaseUrl = url.substring(0, url.length - 1);
-    } else {
-      _activeBaseUrl = url;
-    }
-    if (!_activeBaseUrl.endsWith('/api/v1')) {
-      _activeBaseUrl = '$_activeBaseUrl/api/v1';
-    }
+    _activeBaseUrl = normalizeBaseUrl(url);
   }
 
   static void setFullBaseUrl(String fullUrl) {
-    _activeBaseUrl = fullUrl.endsWith('/') ? fullUrl.substring(0, fullUrl.length - 1) : fullUrl;
+    _activeBaseUrl = normalizeBaseUrl(fullUrl);
   }
 
   // Auth endpoints

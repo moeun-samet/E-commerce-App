@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../models/branch_model.dart';
@@ -38,44 +41,108 @@ class _HomeScreenState extends State<HomeScreen> {
         listenable: CartController.instance,
         builder: (context, _) {
           final cartCount = CartController.instance.totalItemCount;
-          return BottomNavigationBar(
-            currentIndex: _currentNavIndex,
-            onTap: (index) => setState(() => _currentNavIndex = index),
-            type: BottomNavigationBarType.fixed,
-            selectedItemColor: AppColors.primary,
-            unselectedItemColor: AppColors.textSecondary,
-            selectedLabelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-            unselectedLabelStyle: const TextStyle(fontSize: 12),
-            items: [
-              const BottomNavigationBarItem(
-                icon: Icon(Icons.home_outlined),
-                activeIcon: Icon(Icons.home),
-                label: 'ទំព័រដើម',
-              ),
-              const BottomNavigationBarItem(
-                icon: Icon(Icons.receipt_long_outlined),
-                activeIcon: Icon(Icons.receipt_long),
-                label: 'ការកុម្ម៉ង់',
-              ),
-              BottomNavigationBarItem(
-                icon: Badge(
-                  isLabelVisible: cartCount > 0,
-                  label: Text('$cartCount'),
-                  child: const Icon(Icons.shopping_bag_outlined),
+          const items = [
+            (Icons.home_outlined, Icons.home_rounded, 'ទំព័រដើម'),
+            (
+              Icons.receipt_long_outlined,
+              Icons.receipt_long_rounded,
+              'ការកុម្ម៉ង់'
+            ),
+            (
+              Icons.shopping_bag_outlined,
+              Icons.shopping_bag_rounded,
+              'កន្ត្រក'
+            ),
+            (Icons.person_outline_rounded, Icons.person_rounded, 'គណនី'),
+          ];
+
+          return SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 8, 18, 10),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(28),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                  child: Container(
+                    height: 68,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.82),
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.9)),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x140F172A),
+                          blurRadius: 24,
+                          offset: Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: List.generate(items.length, (index) {
+                        final selected = _currentNavIndex == index;
+                        final item = items[index];
+                        final icon = Icon(
+                          selected ? item.$2 : item.$1,
+                          size: 21,
+                          color: selected
+                              ? AppColors.primary
+                              : AppColors.textSecondary,
+                        );
+
+                        return Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 4, vertical: 7),
+                            child: Material(
+                              color: selected
+                                  ? const Color(0x1A0284C7)
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(22),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(22),
+                                onTap: () =>
+                                    setState(() => _currentNavIndex = index),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    if (index == 2)
+                                      Badge(
+                                        isLabelVisible: cartCount > 0,
+                                        label: Text('$cartCount'),
+                                        child: icon,
+                                      )
+                                    else
+                                      icon,
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      item.$3,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        height: 1,
+                                        fontWeight: selected
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
+                                        color: selected
+                                            ? AppColors.primary
+                                            : AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                  ),
                 ),
-                activeIcon: Badge(
-                  isLabelVisible: cartCount > 0,
-                  label: Text('$cartCount'),
-                  child: const Icon(Icons.shopping_bag),
-                ),
-                label: 'កន្ត្រក',
               ),
-              const BottomNavigationBarItem(
-                icon: Icon(Icons.person_outline),
-                activeIcon: Icon(Icons.person),
-                label: 'គណនី',
-              ),
-            ],
+            ),
           );
         },
       ),
@@ -100,6 +167,10 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
   String _selectedCategory = 'All';
   String _searchQuery = '';
   bool _isLoading = true;
+  bool _isFiltering = false;
+  String? _loadError;
+  int _requestVersion = 0;
+  Timer? _searchDebounce;
 
   final TextEditingController _searchController = TextEditingController();
 
@@ -111,47 +182,89 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
   Future<void> _loadData() async {
-    setState(() => _isLoading = true);
-    final cats = await _productService.getCategories();
-    final branches = await _productService.getBranches();
-    final prods = await _productService.getProducts(
-      category: _selectedCategory,
-      search: _searchQuery,
-    );
+    _searchDebounce?.cancel();
+    final requestVersion = ++_requestVersion;
+    setState(() {
+      _isLoading = true;
+      _isFiltering = false;
+      _loadError = null;
+    });
 
-    if (mounted) {
+    try {
+      final results = await Future.wait<dynamic>([
+        _productService.getCategories(),
+        _productService.getBranches(),
+        _productService.getProducts(
+          category: _selectedCategory,
+          search: _searchQuery,
+        ),
+      ]);
+      if (!mounted || requestVersion != _requestVersion) return;
+
+      final categories = results[0] as List<Category>;
+      final branches = results[1] as List<Branch>;
+      final products = results[2] as List<Product>;
       setState(() {
         _categories = [
           Category(name: 'All', nameKhmer: 'ទាំងអស់', iconName: 'Layers'),
-          ...cats.where((c) => c.name != 'All'),
+          ...categories.where((category) => category.name != 'All'),
         ];
         _branches = branches;
         if (_branches.isNotEmpty && _selectedBranch == null) {
           _selectedBranch = _branches.first;
         }
-        _products = prods;
+        _products = products;
+        _isLoading = false;
+      });
+    } catch (error) {
+      if (!mounted || requestVersion != _requestVersion) return;
+      setState(() {
+        _loadError = error.toString();
         _isLoading = false;
       });
     }
   }
 
   Future<void> _filterProducts() async {
-    setState(() => _isLoading = true);
-    final prods = await _productService.getProducts(
-      category: _selectedCategory,
-      search: _searchQuery,
-    );
-    if (mounted) {
+    final requestVersion = ++_requestVersion;
+    setState(() {
+      _isFiltering = true;
+      if (_products.isEmpty) _isLoading = true;
+      _loadError = null;
+    });
+    try {
+      final products = await _productService.getProducts(
+        category: _selectedCategory,
+        search: _searchQuery,
+      );
+      if (!mounted || requestVersion != _requestVersion) return;
       setState(() {
-        _products = prods;
+        _products = products;
         _isLoading = false;
+        _isFiltering = false;
+      });
+    } catch (error) {
+      if (!mounted || requestVersion != _requestVersion) return;
+      setState(() {
+        _loadError = error.toString();
+        _isLoading = false;
+        _isFiltering = false;
       });
     }
+  }
+
+  void _scheduleProductFilter() {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(
+      const Duration(milliseconds: 300),
+      _filterProducts,
+    );
   }
 
   void _showBranchPicker() {
@@ -171,7 +284,10 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
                 padding: EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
                 child: Text(
                   'ជ្រើសរើសសាខាហាង (Select Store Branch)',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                  style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary),
                 ),
               ),
               const Divider(),
@@ -179,7 +295,9 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
                 final isSelected = _selectedBranch?.id == b.id;
                 return ListTile(
                   leading: CircleAvatar(
-                    backgroundColor: isSelected ? AppColors.primary : const Color(0xFFF1F5F9),
+                    backgroundColor: isSelected
+                        ? AppColors.primary
+                        : const Color(0xFFF1F5F9),
                     child: Icon(
                       Icons.storefront,
                       size: 20,
@@ -189,12 +307,18 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
                   title: Text(
                     b.name,
                     style: TextStyle(
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                      color: isSelected ? AppColors.primary : AppColors.textPrimary,
+                      fontWeight:
+                          isSelected ? FontWeight.bold : FontWeight.w600,
+                      color: isSelected
+                          ? AppColors.primary
+                          : AppColors.textPrimary,
                     ),
                   ),
-                  subtitle: Text(b.address, style: const TextStyle(fontSize: 12)),
-                  trailing: isSelected ? const Icon(Icons.check_circle, color: AppColors.primary) : null,
+                  subtitle:
+                      Text(b.address, style: const TextStyle(fontSize: 12)),
+                  trailing: isSelected
+                      ? const Icon(Icons.check_circle, color: AppColors.primary)
+                      : null,
                   onTap: () {
                     setState(() => _selectedBranch = b);
                     Navigator.pop(ctx);
@@ -220,11 +344,15 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
             CircleAvatar(
               radius: 18,
               backgroundColor: const Color(0xFFE0F2FE),
-              backgroundImage: user?.avatarUrl != null ? NetworkImage(user!.avatarUrl!) : null,
+              backgroundImage: user?.avatarUrl != null
+                  ? NetworkImage(user!.avatarUrl!)
+                  : null,
               child: user?.avatarUrl == null
                   ? Text(
                       user?.displayName.substring(0, 1).toUpperCase() ?? 'U',
-                      style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.bold),
                     )
                   : null,
             ),
@@ -235,22 +363,30 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
                 children: [
                   Text(
                     'សួស្តី, ${user?.displayName ?? "អតិថិជន"} 👋',
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                    style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary),
                   ),
                   GestureDetector(
                     onTap: _showBranchPicker,
                     child: Row(
                       children: [
-                        const Icon(Icons.storefront, size: 12, color: AppColors.primaryLight),
+                        const Icon(Icons.storefront,
+                            size: 12, color: AppColors.primaryLight),
                         const SizedBox(width: 3),
                         Flexible(
                           child: Text(
                             _selectedBranch?.name ?? 'Toul Kork Flagship Store',
-                            style: const TextStyle(fontSize: 11, color: AppColors.textSecondary, fontWeight: FontWeight.w600),
+                            style: const TextStyle(
+                                fontSize: 11,
+                                color: AppColors.textSecondary,
+                                fontWeight: FontWeight.w600),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        const Icon(Icons.arrow_drop_down, size: 16, color: AppColors.textSecondary),
+                        const Icon(Icons.arrow_drop_down,
+                            size: 16, color: AppColors.textSecondary),
                       ],
                     ),
                   ),
@@ -278,19 +414,20 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
                 child: TextField(
                   controller: _searchController,
                   onChanged: (val) {
-                    _searchQuery = val;
-                    _filterProducts();
+                    setState(() => _searchQuery = val);
+                    _scheduleProductFilter();
                   },
                   decoration: InputDecoration(
                     hintText: 'ស្វែងរកមុខម្ហូប ភេសជ្ជៈ ឬទំនិញ...',
-                    prefixIcon: const Icon(Icons.search, color: AppColors.textSecondary),
+                    prefixIcon: const Icon(Icons.search,
+                        color: AppColors.textSecondary),
                     suffixIcon: _searchController.text.isNotEmpty
                         ? IconButton(
                             icon: const Icon(Icons.clear, size: 18),
                             onPressed: () {
                               _searchController.clear();
-                              _searchQuery = '';
-                              _filterProducts();
+                              setState(() => _searchQuery = '');
+                              _scheduleProductFilter();
                             },
                           )
                         : null,
@@ -299,10 +436,54 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
               ),
             ),
 
+            if (_isFiltering)
+              const SliverToBoxAdapter(
+                child: LinearProgressIndicator(
+                  minHeight: 2,
+                  color: AppColors.primary,
+                  backgroundColor: Colors.transparent,
+                ),
+              ),
+
+            if (_loadError != null && !_isLoading)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: Material(
+                    color: const Color(0xFFFFF1F2),
+                    borderRadius: BorderRadius.circular(14),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.cloud_off_outlined,
+                              color: AppColors.danger, size: 18),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _loadError!,
+                              style: const TextStyle(
+                                color: AppColors.danger,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: _isLoading ? null : _loadData,
+                            child: const Text('Retry'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
             // Promo Banner
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -323,25 +504,33 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.25),
+                                color: Colors.white.withValues(alpha: 0.25),
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: const Text(
                                 '🎉 SPECIAL PROMO 20%',
-                                style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                                style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold),
                               ),
                             ),
                             const SizedBox(height: 8),
                             const Text(
                               'បញ្ចុះតម្លៃ ២០% ភ្លាមៗ',
-                              style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                              style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold),
                             ),
                             const SizedBox(height: 4),
                             const Text(
                               'ប្រើប្រាស់កូដ "OMNI20" ពេល Checkout',
-                              style: TextStyle(color: Color(0xFFE0F2FE), fontSize: 12),
+                              style: TextStyle(
+                                  color: Color(0xFFE0F2FE), fontSize: 12),
                             ),
                           ],
                         ),
@@ -350,10 +539,11 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
                         width: 56,
                         height: 56,
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.18),
+                          color: Colors.white.withValues(alpha: 0.18),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.percent, color: Colors.white, size: 28),
+                        child: const Icon(Icons.percent,
+                            color: Colors.white, size: 28),
                       ),
                     ],
                   ),
@@ -379,15 +569,22 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
                       selectedColor: AppColors.primary,
                       backgroundColor: Colors.white,
                       labelStyle: TextStyle(
-                        color: isSelected ? Colors.white : AppColors.textPrimary,
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                        color:
+                            isSelected ? Colors.white : AppColors.textPrimary,
+                        fontWeight:
+                            isSelected ? FontWeight.bold : FontWeight.w500,
                         fontSize: 12,
                       ),
-                      side: BorderSide(color: isSelected ? AppColors.primary : AppColors.border),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                      side: BorderSide(
+                          color: isSelected
+                              ? AppColors.primary
+                              : AppColors.border),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20)),
                       showCheckmark: false,
                       onSelected: (selected) {
                         if (selected) {
+                          _searchDebounce?.cancel();
                           setState(() => _selectedCategory = cat.name);
                           _filterProducts();
                         }
@@ -407,15 +604,20 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
                   children: [
                     Text(
                       'មុខទំនិញពេញនិយម (${_products.length})',
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                      style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textPrimary),
                     ),
                     if (_selectedCategory != 'All')
                       TextButton(
                         onPressed: () {
+                          _searchDebounce?.cancel();
                           setState(() => _selectedCategory = 'All');
                           _filterProducts();
                         },
-                        child: const Text('មើលទាំងអស់', style: TextStyle(fontSize: 12)),
+                        child: const Text('មើលទាំងអស់',
+                            style: TextStyle(fontSize: 12)),
                       ),
                   ],
                 ),
@@ -429,6 +631,16 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
                   child: CircularProgressIndicator(color: AppColors.primary),
                 ),
               )
+            else if (_loadError != null && _products.isEmpty)
+              SliverFillRemaining(
+                child: EmptyState(
+                  icon: Icons.cloud_off_outlined,
+                  title: 'មិនអាចភ្ជាប់ទៅកាន់ server បាន',
+                  message: _loadError!,
+                  buttonText: 'ព្យាយាមម្ដងទៀត',
+                  onButtonPressed: _loadData,
+                ),
+              )
             else if (_products.isEmpty)
               SliverFillRemaining(
                 child: EmptyState(
@@ -439,6 +651,7 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
                   onButtonPressed: () {
                     _searchController.clear();
                     _searchQuery = '';
+                    _searchDebounce?.cancel();
                     setState(() => _selectedCategory = 'All');
                     _filterProducts();
                   },
@@ -448,8 +661,8 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                 sliver: SliverGrid(
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 220,
                     childAspectRatio: 0.72,
                     crossAxisSpacing: 12,
                     mainAxisSpacing: 12,

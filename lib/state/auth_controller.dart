@@ -18,7 +18,8 @@ class AuthController extends ChangeNotifier {
 
   User? get currentUser => _currentUser;
   String? get token => _token;
-  bool get isAuthenticated => _token != null && _token!.isNotEmpty && _currentUser != null;
+  bool get isAuthenticated =>
+      _token != null && _token!.isNotEmpty && _currentUser != null;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   bool get isInitialized => _isInitialized;
@@ -128,11 +129,6 @@ class AuthController extends ChangeNotifier {
       notifyListeners();
       return false;
     }
-  }
-
-  // Quick Demo Login for instant testing
-  Future<bool> loginAsDemo() async {
-    return await loginWithGoogle('mock_id_token_demo');
   }
 
   // Logout

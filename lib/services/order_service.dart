@@ -1,9 +1,39 @@
+import 'dart:convert';
+
 import '../core/constants/api_constants.dart';
 import '../core/network/api_client.dart';
 import '../models/order_model.dart';
+import '../core/storage/storage_service.dart';
+import 'package:web_socket_channel/web_socket_channel.dart';
 
 class OrderService {
   final ApiClient _api = ApiClient();
+
+  Future<List<Order>> getAssignedDriverOrders() async {
+    final response = await _api.get(
+      '${ApiConstants.orders}/driver/assigned',
+      requiresAuth: true,
+    );
+    if (response is! List) {
+      throw ApiException('Unexpected assigned orders response.');
+    }
+    return response
+        .whereType<Map<String, dynamic>>()
+        .map(Order.fromJson)
+        .toList();
+  }
+
+  Future<void> updateDriverLocation({
+    required int orderId,
+    required double latitude,
+    required double longitude,
+  }) async {
+    await _api.post(
+      '${ApiConstants.orders}/$orderId/location',
+      body: {'latitude': latitude, 'longitude': longitude},
+      requiresAuth: true,
+    );
+  }
 
   // Place a new delivery order
   Future<int?> placeOrder({
@@ -28,7 +58,9 @@ class OrderService {
       );
 
       if (response is Map && response.containsKey('id')) {
-        return response['id'] is int ? response['id'] : int.tryParse(response['id'].toString());
+        return response['id'] is int
+            ? response['id']
+            : int.tryParse(response['id'].toString());
       }
       return null;
     } catch (e) {
@@ -40,9 +72,12 @@ class OrderService {
   // Get Order History for the authenticated user
   Future<List<Order>> getMyOrders() async {
     try {
-      final response = await _api.get(ApiConstants.myOrders, requiresAuth: true);
+      final response =
+          await _api.get(ApiConstants.myOrders, requiresAuth: true);
       if (response is List) {
-        return response.map((json) => Order.fromJson(json as Map<String, dynamic>)).toList();
+        return response
+            .map((json) => Order.fromJson(json as Map<String, dynamic>))
+            .toList();
       }
       return [];
     } catch (_) {
@@ -52,28 +87,34 @@ class OrderService {
 
   // Get Live Delivery Tracking status
   Future<DeliveryTracking?> getDeliveryTracking(int orderId) async {
+    final response =
+        await _api.get(ApiConstants.tracking(orderId), requiresAuth: true);
+    if (response is Map<String, dynamic>) {
+      return DeliveryTracking.fromJson(response);
+    }
+    return null;
+  }
+
+  Future<WebSocketChannel> connectToOrderEvents(int orderId) async {
+    final storage = await StorageService.getInstance();
+    final token = storage.getToken();
+    if (token == null || token.isEmpty) {
+      throw ApiException('Please sign in to receive order updates.');
+    }
+
+    final apiUri = Uri.parse(ApiConstants.baseUrl);
+    final socketUri = apiUri.replace(
+      scheme: apiUri.scheme == 'https' ? 'wss' : 'ws',
+      path: '${apiUri.path}/orders/ws/$orderId',
+    );
+    final channel = WebSocketChannel.connect(socketUri);
     try {
-      final response = await _api.get(ApiConstants.tracking(orderId), requiresAuth: true);
-      if (response is Map<String, dynamic>) {
-        return DeliveryTracking.fromJson(response);
-      }
-      return null;
+      await channel.ready.timeout(const Duration(seconds: 10));
+      channel.sink.add(jsonEncode({'type': 'auth', 'token': token}));
+      return channel;
     } catch (_) {
-      // Fallback tracking model for demo if offline
-      return DeliveryTracking(
-        orderId: orderId,
-        status: 'PREPARING',
-        currentStep: 2,
-        statusLabelKhmer: 'កំពុងរៀបចំម្ហូប និងវេចខ្ចប់',
-        deliveryAddress: 'ផ្ទះលេខ ១២A ផ្លូវ ២០០ សង្កាត់ទួលគោក, ភ្នំពេញ',
-        contactPhone: '+855 12 888 999',
-        driverName: 'ពិសិដ្ឋ (Piseth Delivery)',
-        driverPhone: '+855 12 345 678',
-        driverAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb',
-        driverPlateNumber: '1AB-8899',
-        estimatedDeliveryMinutes: 20,
-        totalAmount: 18.50,
-      );
+      await channel.sink.close();
+      rethrow;
     }
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/network/api_client.dart';
@@ -6,6 +7,7 @@ import '../../core/storage/storage_service.dart';
 import '../../state/auth_controller.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
+import '../../widgets/server_status_pill.dart';
 import '../role_home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -113,6 +115,60 @@ class _LoginScreenState extends State<LoginScreen>
     }
   }
 
+  Future<void> _handleGoogleSignIn() async {
+    if (_isLoading) return;
+    setState(() => _isLoading = true);
+    try {
+      final googleSignIn = GoogleSignIn(
+        serverClientId: ApiConstants.googleClientId,
+        scopes: const ['email', 'profile'],
+      );
+      final account = await googleSignIn.signIn();
+      if (account == null) {
+        if (mounted) setState(() => _isLoading = false);
+        return;
+      }
+
+      final auth = await account.authentication;
+      final idToken = auth.idToken;
+      if (idToken == null || idToken.isEmpty) {
+        throw Exception('មិនអាចទទួលបាន Google ID Token បានទេ។');
+      }
+
+      final success = await AuthController.instance.loginWithGoogle(idToken);
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+
+      if (success) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const RoleHomeScreen()),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AuthController.instance.errorMessage ??
+                'ការចូលដោយ Google មានបញ្ហា សូមសាកល្បងម្ដងទៀត'),
+            backgroundColor: AppColors.danger,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Google Sign-In មិនបានជោគជ័យ៖ ${error.toString().replaceFirst('Exception: ', '')}',
+          ),
+          backgroundColor: AppColors.danger,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
   void _showServerConfigModal() {
     final controller = TextEditingController(text: ApiConstants.baseUrl);
     showDialog(
@@ -166,18 +222,37 @@ class _LoginScreenState extends State<LoginScreen>
                     ),
                   ),
                   const SizedBox(height: 8),
-                  ActionChip(
-                    label: const Text(
-                      'Android Emulator (10.0.2.2)',
-                      style: TextStyle(fontSize: 11),
-                    ),
-                    onPressed: () {
-                      controller.text = 'http://10.0.2.2:8000/api/v1';
-                      setDialogState(() {
-                        connectionMessage = null;
-                        connectionSucceeded = false;
-                      });
-                    },
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      ActionChip(
+                        label: const Text(
+                          'Render Cloud (Production)',
+                          style: TextStyle(fontSize: 11),
+                        ),
+                        onPressed: () {
+                          controller.text = ApiConstants.productionBaseUrl;
+                          setDialogState(() {
+                            connectionMessage = null;
+                            connectionSucceeded = false;
+                          });
+                        },
+                      ),
+                      ActionChip(
+                        label: const Text(
+                          'Android Emulator (10.0.2.2)',
+                          style: TextStyle(fontSize: 11),
+                        ),
+                        onPressed: () {
+                          controller.text = 'http://10.0.2.2:8000/api/v1';
+                          setDialogState(() {
+                            connectionMessage = null;
+                            connectionSucceeded = false;
+                          });
+                        },
+                      ),
+                    ],
                   ),
                   if (connectionMessage != null) ...[
                     const SizedBox(height: 8),
@@ -293,6 +368,8 @@ class _LoginScreenState extends State<LoginScreen>
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
+        titleSpacing: 16,
+        title: const ServerStatusPill(),
         actions: [
           IconButton(
             tooltip: 'Server Settings (កំណត់ Server)',
@@ -486,6 +563,44 @@ class _LoginScreenState extends State<LoginScreen>
                       ),
                     ),
                   ],
+                ),
+              ),
+
+              const SizedBox(height: 12),
+              const Row(
+                children: [
+                  Expanded(child: Divider()),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12),
+                    child: Text(
+                      'ឬ (OR)',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textMuted,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  Expanded(child: Divider()),
+                ],
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: _isLoading ? null : _handleGoogleSignIn,
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  side: const BorderSide(color: AppColors.border),
+                ),
+                icon: const Icon(Icons.g_mobiledata, size: 24),
+                label: const Text(
+                  'ចូលដោយ Google (Continue with Google)',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ),
 

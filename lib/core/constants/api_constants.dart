@@ -2,6 +2,12 @@ class ApiConstants {
   static const String productionBaseUrl =
       'https://e-commerce-backend-153p.onrender.com/api/v1';
 
+  static const String googleClientId = String.fromEnvironment(
+    'GOOGLE_CLIENT_ID',
+    defaultValue:
+        '643600505402-qfbt52mg2j51v9jmnam1cso3mslpnhhi.apps.googleusercontent.com',
+  );
+
   static String get defaultBaseUrl {
     const configuredUrl = String.fromEnvironment('API_BASE_URL');
     if (configuredUrl.isNotEmpty) return configuredUrl;
@@ -55,6 +61,6 @@ class ApiConstants {
   static String tracking(int orderId) => '/orders/$orderId/tracking';
 
   // Network timeouts
-  static const Duration connectTimeout = Duration(seconds: 15);
-  static const Duration receiveTimeout = Duration(seconds: 15);
+  static const Duration connectTimeout = Duration(seconds: 45);
+  static const Duration receiveTimeout = Duration(seconds: 45);
 }

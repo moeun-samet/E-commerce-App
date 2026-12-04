@@ -54,10 +54,9 @@ class _SplashScreenState extends State<SplashScreen>
       final targetBaseUrl = configuredUrl.isEmpty
           ? ApiConstants.normalizeBaseUrl(ApiConstants.defaultBaseUrl)
           : ApiConstants.normalizeBaseUrl(configuredUrl);
-      const emulatorBaseUrl = 'http://10.0.2.2:8000/api/v1';
 
-      if (savedBaseUrl == emulatorBaseUrl &&
-          targetBaseUrl != emulatorBaseUrl) {
+      if (savedBaseUrl.startsWith('http://') &&
+          targetBaseUrl.startsWith('https://')) {
         ApiConstants.setFullBaseUrl(targetBaseUrl);
         await storage.saveServerUrl(targetBaseUrl);
       } else {

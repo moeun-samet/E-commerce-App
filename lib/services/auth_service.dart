@@ -58,39 +58,22 @@ class AuthService {
 
   // Google Login
   Future<User> loginWithGoogle(String idToken) async {
-    try {
-      final response = await _api.post(
-        ApiConstants.authGoogle,
-        body: {'id_token': idToken},
-        requiresAuth: false,
-      );
+    final response = await _api.post(
+      ApiConstants.authGoogle,
+      body: {'id_token': idToken},
+      requiresAuth: false,
+    );
 
-      final token = response['access_token']?.toString();
-      final userMap = response['user'] as Map<String, dynamic>;
+    final token = response['access_token']?.toString();
+    final userMap = response['user'] as Map<String, dynamic>;
 
-      if (token != null) {
-        final storage = await StorageService.getInstance();
-        await storage.saveToken(token);
-        await storage.saveUser(userMap);
-      }
-
-      return User.fromJson(userMap);
-    } catch (_) {
-      // Mock Fallback for local testing without Google Client ID
-      final mockUserMap = {
-        'id': 99,
-        'email': 'sok.sabay@gmail.com',
-        'full_name': 'សុខ សប្បាយ (Demo Customer)',
-        'phone': '+855 12 888 999',
-        'avatar_url': 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde',
-        'role': 'customer',
-        'is_active': true,
-      };
+    if (token != null) {
       final storage = await StorageService.getInstance();
-      await storage.saveToken('mock_jwt_token_demo');
-      await storage.saveUser(mockUserMap);
-      return User.fromJson(mockUserMap);
+      await storage.saveToken(token);
+      await storage.saveUser(userMap);
     }
+
+    return User.fromJson(userMap);
   }
 
   // Get Current Authenticated Profile

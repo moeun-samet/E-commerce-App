@@ -5,6 +5,7 @@ import '../../core/storage/storage_service.dart';
 import '../../state/auth_controller.dart';
 import '../../state/cart_controller.dart';
 import '../../widgets/custom_button.dart';
+import '../../widgets/server_status_pill.dart';
 import '../auth/login_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -194,6 +195,11 @@ class ProfileScreen extends StatelessWidget {
                     subtitle: Text(ApiConstants.baseUrl, style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
                     trailing: const Icon(Icons.chevron_right, size: 20),
                     onTap: () => _showServerModal(context),
+                  ),
+                  const Divider(height: 1),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    child: ServerStatusPill(fullWidth: true),
                   ),
                 ],
               ),

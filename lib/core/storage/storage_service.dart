@@ -22,6 +22,9 @@ class StorageService {
   static const String keySelectedBranch = 'omni_selected_branch';
   static const String keyDeliveryAddress = 'omni_delivery_address';
   static const String keyContactPhone = 'omni_contact_phone';
+  static const String keyDeliveryNote = 'omni_delivery_note';
+  static const String keyDeliveryLatitude = 'omni_delivery_latitude';
+  static const String keyDeliveryLongitude = 'omni_delivery_longitude';
 
   // Token Management
   Future<bool> saveToken(String token) async {
@@ -79,6 +82,56 @@ class StorageService {
 
   String? getContactPhone() {
     return _prefs?.getString(keyContactPhone);
+  }
+
+  Future<bool> saveDeliveryNote(String note) async {
+    return await _prefs?.setString(keyDeliveryNote, note) ?? false;
+  }
+
+  String? getDeliveryNote() {
+    return _prefs?.getString(keyDeliveryNote);
+  }
+
+  double? getDeliveryLatitude() {
+    return _prefs?.getDouble(keyDeliveryLatitude);
+  }
+
+  double? getDeliveryLongitude() {
+    return _prefs?.getDouble(keyDeliveryLongitude);
+  }
+
+  Future<bool> saveDeliveryLocation({
+    required double? latitude,
+    required double? longitude,
+  }) async {
+    if ((latitude == null) != (longitude == null)) {
+      throw ArgumentError('Both delivery coordinates must be saved together.');
+    }
+    if (latitude != null &&
+        (!latitude.isFinite ||
+            !longitude!.isFinite ||
+            latitude < -90 ||
+            latitude > 90 ||
+            longitude < -180 ||
+            longitude > 180)) {
+      throw ArgumentError('Delivery coordinates are outside valid ranges.');
+    }
+
+    final prefs = _prefs;
+    if (prefs == null) return false;
+    if (latitude == null) {
+      final results = await Future.wait([
+        prefs.remove(keyDeliveryLatitude),
+        prefs.remove(keyDeliveryLongitude),
+      ]);
+      return results.every((saved) => saved);
+    }
+
+    final results = await Future.wait([
+      prefs.setDouble(keyDeliveryLatitude, latitude),
+      prefs.setDouble(keyDeliveryLongitude, longitude!),
+    ]);
+    return results.every((saved) => saved);
   }
 
   // Branch

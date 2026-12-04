@@ -51,16 +51,15 @@ class _SplashScreenState extends State<SplashScreen>
     if (customUrl != null && customUrl.isNotEmpty) {
       const configuredUrl = String.fromEnvironment('API_BASE_URL');
       final savedBaseUrl = ApiConstants.normalizeBaseUrl(customUrl);
-      final configuredBaseUrl = configuredUrl.isEmpty
-          ? null
+      final targetBaseUrl = configuredUrl.isEmpty
+          ? ApiConstants.normalizeBaseUrl(ApiConstants.defaultBaseUrl)
           : ApiConstants.normalizeBaseUrl(configuredUrl);
       const emulatorBaseUrl = 'http://10.0.2.2:8000/api/v1';
 
-      if (configuredBaseUrl != null &&
-          savedBaseUrl == emulatorBaseUrl &&
-          configuredBaseUrl != emulatorBaseUrl) {
-        ApiConstants.setFullBaseUrl(configuredBaseUrl);
-        await storage.saveServerUrl(configuredBaseUrl);
+      if (savedBaseUrl == emulatorBaseUrl &&
+          targetBaseUrl != emulatorBaseUrl) {
+        ApiConstants.setFullBaseUrl(targetBaseUrl);
+        await storage.saveServerUrl(targetBaseUrl);
       } else {
         ApiConstants.setFullBaseUrl(savedBaseUrl);
       }
@@ -111,11 +110,13 @@ class _SplashScreenState extends State<SplashScreen>
                       ),
                     ],
                   ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.delivery_dining,
-                      size: 52,
-                      color: Colors.white,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(26),
+                    child: Image.asset(
+                      'assets/images/omni-logo.png',
+                      width: 96,
+                      height: 96,
+                      fit: BoxFit.cover,
                     ),
                   ),
                 ),

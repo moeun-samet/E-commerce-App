@@ -37,6 +37,8 @@ class Order {
   final String orderType;
   final String status;
   final String deliveryAddress;
+  final double? deliveryLatitude;
+  final double? deliveryLongitude;
   final String? deliveryNote;
   final String contactPhone;
   final double totalAmount;
@@ -50,6 +52,8 @@ class Order {
     required this.orderType,
     required this.status,
     required this.deliveryAddress,
+    this.deliveryLatitude,
+    this.deliveryLongitude,
     this.deliveryNote,
     required this.contactPhone,
     required this.totalAmount,
@@ -85,6 +89,8 @@ class Order {
       orderType: json['order_type']?.toString() ?? 'DELIVERY',
       status: json['status']?.toString() ?? 'PENDING',
       deliveryAddress: json['delivery_address']?.toString() ?? '',
+      deliveryLatitude: (json['delivery_latitude'] as num?)?.toDouble(),
+      deliveryLongitude: (json['delivery_longitude'] as num?)?.toDouble(),
       deliveryNote: json['delivery_note']?.toString(),
       contactPhone: json['contact_phone']?.toString() ?? '',
       totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
@@ -104,6 +110,8 @@ class DeliveryTracking {
       currentStep; // 1 = Placed, 2 = Preparing, 3 = On The Way, 4 = Delivered
   final String statusLabelKhmer;
   final String deliveryAddress;
+  final double? deliveryLatitude;
+  final double? deliveryLongitude;
   final String? deliveryNote;
   final String contactPhone;
   final String driverName;
@@ -122,6 +130,8 @@ class DeliveryTracking {
     required this.currentStep,
     required this.statusLabelKhmer,
     required this.deliveryAddress,
+    this.deliveryLatitude,
+    this.deliveryLongitude,
     this.deliveryNote,
     required this.contactPhone,
     required this.driverName,
@@ -146,6 +156,8 @@ class DeliveryTracking {
       currentStep: currentStep,
       statusLabelKhmer: statusLabelKhmer,
       deliveryAddress: deliveryAddress,
+      deliveryLatitude: deliveryLatitude,
+      deliveryLongitude: deliveryLongitude,
       deliveryNote: deliveryNote,
       contactPhone: contactPhone,
       driverName: driverName,
@@ -171,6 +183,8 @@ class DeliveryTracking {
       statusLabelKhmer:
           json['status_label_khmer']?.toString() ?? 'បានទទួលការកុម្ម៉ង់',
       deliveryAddress: json['delivery_address']?.toString() ?? '',
+      deliveryLatitude: (json['delivery_latitude'] as num?)?.toDouble(),
+      deliveryLongitude: (json['delivery_longitude'] as num?)?.toDouble(),
       deliveryNote: json['delivery_note']?.toString(),
       contactPhone: json['contact_phone']?.toString() ?? '',
       driverName: json['driver_name']?.toString() ?? '',

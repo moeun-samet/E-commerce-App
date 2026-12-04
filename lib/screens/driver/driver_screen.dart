@@ -7,6 +7,7 @@ import '../../core/constants/app_colors.dart';
 import '../../models/order_model.dart';
 import '../../services/order_service.dart';
 import '../../state/auth_controller.dart';
+import '../../utils/external_actions.dart';
 import '../auth/login_screen.dart';
 
 class DriverScreen extends StatefulWidget {
@@ -83,7 +84,7 @@ class _DriverScreenState extends State<DriverScreen>
     setState(() => _isStartingLocation = true);
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
-        throw Exception('Turn on device location services to start delivery.');
+        throw Exception('សូមបើកសេវាកម្មទីតាំងលើទូរស័ព្ទជាមុនសិន។');
       }
 
       var permission = await Geolocator.checkPermission();
@@ -91,12 +92,11 @@ class _DriverScreenState extends State<DriverScreen>
         permission = await Geolocator.requestPermission();
       }
       if (permission == LocationPermission.denied) {
-        throw Exception('Location permission was denied.');
+        throw Exception('កម្មវិធីមិនទាន់ទទួលបានសិទ្ធិប្រើទីតាំងទេ។');
       }
       if (permission == LocationPermission.deniedForever) {
-        throw Exception(
-          'Location permission is disabled. Enable it in system settings.',
-        );
+        await Geolocator.openAppSettings();
+        throw Exception('សូមបើកសិទ្ធិទីតាំងក្នុងការកំណត់ទូរស័ព្ទ។');
       }
 
       final currentPosition = await Geolocator.getCurrentPosition(
@@ -125,7 +125,7 @@ class _DriverScreenState extends State<DriverScreen>
         onError: (Object error) {
           if (mounted) {
             setState(() {
-              _errorMessage = 'Location updates stopped: $error';
+              _errorMessage = 'ការចែករំលែកទីតាំងត្រូវបានបញ្ឈប់៖ $error';
             });
           }
           unawaited(_stopLocationUpdates());
@@ -134,7 +134,9 @@ class _DriverScreenState extends State<DriverScreen>
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.toString())),
+          SnackBar(
+            content: Text(error.toString().replaceFirst('Exception: ', '')),
+          ),
         );
       }
     } finally {
@@ -151,7 +153,7 @@ class _DriverScreenState extends State<DriverScreen>
       );
     } catch (error) {
       if (mounted && _activeOrderId == orderId) {
-        setState(() => _errorMessage = 'Could not send location: $error');
+        setState(() => _errorMessage = 'ផ្ញើទីតាំងមិនបាន៖ $error');
       }
     }
   }
@@ -180,17 +182,17 @@ class _DriverScreenState extends State<DriverScreen>
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Driver deliveries'),
+        title: const Text('ការងារដឹកជញ្ជូន'),
         actions: [
           IconButton(
-            tooltip: 'Refresh assigned deliveries',
+            tooltip: 'ធ្វើបច្ចុប្បន្នភាពការដឹក',
             onPressed: _activeOrderId == null && !_isStartingLocation
                 ? _loadAssignedOrders
                 : null,
             icon: const Icon(Icons.refresh),
           ),
           IconButton(
-            tooltip: 'Sign out',
+            tooltip: 'ចាកចេញ',
             onPressed: _logout,
             icon: const Icon(Icons.logout),
           ),
@@ -232,7 +234,7 @@ class _DriverScreenState extends State<DriverScreen>
                           ),
                           const SizedBox(height: 12),
                           const Text(
-                            'No assigned deliveries',
+                            'មិនទាន់មានការដឹកដែលបានចាត់តាំងទេ',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 17,
@@ -241,7 +243,7 @@ class _DriverScreenState extends State<DriverScreen>
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            'Signed in as ${user?.displayName ?? 'Driver'}',
+                            'បានចូលជា ${user?.displayName ?? 'អ្នកដឹកជញ្ជូន'}',
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               color: AppColors.textSecondary,
@@ -290,16 +292,109 @@ class _DriverScreenState extends State<DriverScreen>
                     ),
                   ),
                 ),
-                Text(order.status),
+                Text(order.statusKhmer),
               ],
             ),
             const SizedBox(height: 12),
-            Text(order.deliveryAddress.isEmpty
-                ? 'Delivery address unavailable'
-                : order.deliveryAddress),
-            if (order.contactPhone.isNotEmpty) ...[
+            InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: order.deliveryLatitude != null &&
+                      order.deliveryLongitude != null
+                  ? () => openDeliveryMap(
+                        context,
+                        latitude: order.deliveryLatitude!,
+                        longitude: order.deliveryLongitude!,
+                      )
+                  : order.deliveryAddress.trim().isNotEmpty
+                      ? () => openDeliveryAddressMap(
+                            context,
+                            order.deliveryAddress,
+                          )
+                      : null,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.location_on_outlined,
+                        size: 18, color: AppColors.primary),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        order.deliveryAddress.isEmpty
+                            ? 'មិនមានអាសយដ្ឋានដឹកជញ្ជូន'
+                            : order.deliveryAddress,
+                        style: TextStyle(
+                          decoration: order.deliveryAddress.trim().isNotEmpty ||
+                                  (order.deliveryLatitude != null &&
+                                      order.deliveryLongitude != null)
+                              ? TextDecoration.underline
+                              : null,
+                          color: order.deliveryAddress.trim().isNotEmpty ||
+                                  (order.deliveryLatitude != null &&
+                                      order.deliveryLongitude != null)
+                              ? AppColors.primary
+                              : AppColors.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (order.deliveryLatitude != null &&
+                order.deliveryLongitude != null) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => openDeliveryMap(
+                  context,
+                  latitude: order.deliveryLatitude!,
+                  longitude: order.deliveryLongitude!,
+                ),
+                icon: const Icon(Icons.map_outlined),
+                label: const Text('បើកផ្លូវទៅកាន់ទីតាំងអតិថិជន'),
+              ),
+            ] else if (order.deliveryAddress.trim().isNotEmpty) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => openDeliveryAddressMap(
+                  context,
+                  order.deliveryAddress,
+                ),
+                icon: const Icon(Icons.map_outlined),
+                label: const Text('បើកផែនទីតាមអាសយដ្ឋាន'),
+              ),
+            ] else ...[
               const SizedBox(height: 6),
-              Text(order.contactPhone),
+              const Text(
+                'អតិថិជនមិនទាន់ដាក់ម្ជុលទីតាំងលើផែនទីទេ។',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+            if (order.contactPhone.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  const Icon(Icons.phone_outlined,
+                      size: 18, color: AppColors.primary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      order.contactPhone,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: () =>
+                        callPhoneNumber(context, order.contactPhone),
+                    icon: const Icon(Icons.call_outlined, size: 18),
+                    label: const Text('ហៅអតិថិជន'),
+                  ),
+                ],
+              ),
             ],
             const SizedBox(height: 14),
             SizedBox(
@@ -308,7 +403,7 @@ class _DriverScreenState extends State<DriverScreen>
                   ? OutlinedButton.icon(
                       onPressed: _stopLocationUpdates,
                       icon: const Icon(Icons.stop_circle_outlined),
-                      label: const Text('Stop sharing location'),
+                      label: const Text('បញ្ឈប់ការចែករំលែកទីតាំង'),
                     )
                   : FilledButton.icon(
                       onPressed: anotherIsActive || _isStartingLocation
@@ -317,10 +412,10 @@ class _DriverScreenState extends State<DriverScreen>
                       icon: const Icon(Icons.my_location),
                       label: Text(
                         anotherIsActive
-                            ? 'Another delivery is active'
+                            ? 'កំពុងចែករំលែកទីតាំងលើការដឹកផ្សេង'
                             : _isStartingLocation
-                                ? 'Starting location sharing…'
-                                : 'Start delivery and share location',
+                                ? 'កំពុងចាប់ផ្ដើមចែករំលែកទីតាំង…'
+                                : 'ចាប់ផ្ដើមដឹក និងចែករំលែកទីតាំង',
                       ),
                     ),
             ),
@@ -328,7 +423,7 @@ class _DriverScreenState extends State<DriverScreen>
               const Padding(
                 padding: EdgeInsets.only(top: 8),
                 child: Text(
-                  'Location is being shared while this app is open.',
+                  'ទីតាំងត្រូវបានចែករំលែកនៅពេលកម្មវិធីនេះបើក។',
                   style: TextStyle(color: AppColors.success, fontSize: 12),
                 ),
               ),

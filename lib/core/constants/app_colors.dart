@@ -1,41 +1,35 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  // Primary Palette
-  static const Color primary = Color(0xFF02569B);
-  static const Color primaryLight = Color(0xFF0284C7);
-  static const Color primaryDark = Color(0xFF013A6B);
+  static const Color primary = Color(0xFF1F435A);
+  static const Color primaryLight = Color(0xFF39777A);
+  static const Color primaryDark = Color(0xFF12354A);
 
-  // Accent & Functional
-  static const Color accent = Color(0xFF0EA5E9);
-  static const Color success = Color(0xFF10B981);
-  static const Color warning = Color(0xFFF59E0B);
-  static const Color danger = Color(0xFFEF4444);
-  static const Color info = Color(0xFF3B82F6);
+  static const Color accent = Color(0xFFC8A459);
+  static const Color success = Color(0xFF34805F);
+  static const Color warning = Color(0xFFC68C28);
+  static const Color danger = Color(0xFFB64C41);
+  static const Color info = Color(0xFF407AA1);
 
-  // Background & Surface
-  static const Color background = Color(0xFFF8FAFC);
+  static const Color background = Color(0xFFF7F3EA);
   static const Color surface = Colors.white;
   static const Color cardBg = Colors.white;
 
-  // Text Colors
-  static const Color textPrimary = Color(0xFF0F172A);
-  static const Color textSecondary = Color(0xFF64748B);
-  static const Color textMuted = Color(0xFF94A3B8);
+  static const Color textPrimary = Color(0xFF1E2C2D);
+  static const Color textSecondary = Color(0xFF657373);
+  static const Color textMuted = Color(0xFF8F9A95);
 
-  // Border & Divider
-  static const Color border = Color(0xFFE2E8F0);
-  static const Color borderLight = Color(0xFFF1F5F9);
+  static const Color border = Color(0xFFE4DDCF);
+  static const Color borderLight = Color(0xFFF0EBE1);
 
-  // Gradient
   static const LinearGradient primaryGradient = LinearGradient(
-    colors: [Color(0xFF02569B), Color(0xFF0284C7)],
+    colors: [Color(0xFF1F435A), Color(0xFF39777A)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const LinearGradient emeraldGradient = LinearGradient(
-    colors: [Color(0xFF059669), Color(0xFF10B981)],
+    colors: [Color(0xFF34805F), Color(0xFF63A476)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );

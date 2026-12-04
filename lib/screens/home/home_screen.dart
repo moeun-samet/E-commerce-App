@@ -83,55 +83,83 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: List.generate(items.length, (index) {
                         final selected = _currentNavIndex == index;
                         final item = items[index];
-                        final icon = Icon(
-                          selected ? item.$2 : item.$1,
-                          size: 21,
-                          color: selected
-                              ? AppColors.primary
-                              : AppColors.textSecondary,
-                        );
 
                         return Expanded(
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 4, vertical: 7),
-                            child: Material(
-                              color: selected
-                                  ? const Color(0x1A0284C7)
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(22),
-                              child: InkWell(
+                                horizontal: 4, vertical: 6),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 260),
+                              curve: Curves.easeOutCubic,
+                              decoration: BoxDecoration(
+                                color: selected
+                                    ? const Color(0xFFF2E8D2)
+                                    : Colors.transparent,
                                 borderRadius: BorderRadius.circular(22),
-                                onTap: () =>
-                                    setState(() => _currentNavIndex = index),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    if (index == 2)
-                                      Badge(
-                                        isLabelVisible: cartCount > 0,
-                                        label: Text('$cartCount'),
-                                        child: icon,
-                                      )
-                                    else
-                                      icon,
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      item.$3,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        height: 1,
-                                        fontWeight: selected
-                                            ? FontWeight.w700
-                                            : FontWeight.w500,
-                                        color: selected
-                                            ? AppColors.primary
-                                            : AppColors.textSecondary,
+                              ),
+                              child: Material(
+                                color: Colors.transparent,
+                                borderRadius: BorderRadius.circular(22),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(22),
+                                  onTap: () =>
+                                      setState(() => _currentNavIndex = index),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      AnimatedScale(
+                                        scale: selected ? 1.08 : 1,
+                                        duration:
+                                            const Duration(milliseconds: 220),
+                                        curve: Curves.easeOutBack,
+                                        child: Badge(
+                                          isLabelVisible:
+                                              index == 2 && cartCount > 0,
+                                          label: Text('$cartCount'),
+                                          child: AnimatedSwitcher(
+                                            duration: const Duration(
+                                                milliseconds: 180),
+                                            transitionBuilder:
+                                                (child, animation) =>
+                                                    ScaleTransition(
+                                              scale: animation,
+                                              child: child,
+                                            ),
+                                            child: Icon(
+                                              selected ? item.$2 : item.$1,
+                                              key: ValueKey(
+                                                  selected ? item.$2 : item.$1),
+                                              size: 21,
+                                              color: selected
+                                                  ? AppColors.primary
+                                                  : AppColors.textSecondary,
+                                            ),
+                                          ),
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                      const SizedBox(height: 4),
+                                      AnimatedDefaultTextStyle(
+                                        duration:
+                                            const Duration(milliseconds: 200),
+                                        curve: Curves.easeOut,
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          height: 1,
+                                          fontWeight: selected
+                                              ? FontWeight.w700
+                                              : FontWeight.w500,
+                                          color: selected
+                                              ? AppColors.primary
+                                              : AppColors.textSecondary,
+                                        ),
+                                        child: Text(
+                                          item.$3,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
@@ -362,7 +390,7 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'សួស្តី, ${user?.displayName ?? "អតិថិជន"} 👋',
+                    'សួស្តី, ${user?.displayName ?? "អតិថិជន"}',
                     style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
@@ -510,12 +538,21 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
                                 color: Colors.white.withValues(alpha: 0.25),
                                 borderRadius: BorderRadius.circular(20),
                               ),
-                              child: const Text(
-                                '🎉 SPECIAL PROMO 20%',
-                                style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.local_offer_outlined,
+                                      color: Colors.white, size: 13),
+                                  SizedBox(width: 5),
+                                  Text(
+                                    'ប្រូម៉ូសិនពិសេស ២០%',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -663,7 +700,7 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
                 sliver: SliverGrid(
                   gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                     maxCrossAxisExtent: 220,
-                    childAspectRatio: 0.72,
+                    childAspectRatio: 0.66,
                     crossAxisSpacing: 12,
                     mainAxisSpacing: 12,
                   ),

@@ -1,14 +1,11 @@
-import 'package:flutter/foundation.dart';
-
 class ApiConstants {
+  static const String productionBaseUrl =
+      'https://e-commerce-backend-153p.onrender.com/api/v1';
+
   static String get defaultBaseUrl {
     const configuredUrl = String.fromEnvironment('API_BASE_URL');
     if (configuredUrl.isNotEmpty) return configuredUrl;
-    if (kIsWeb) return 'http://localhost:8000/api/v1';
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:8000/api/v1';
-    }
-    return 'http://localhost:8000/api/v1';
+    return productionBaseUrl;
   }
 
   // Active Base URL (Can be changed in developer settings at runtime)

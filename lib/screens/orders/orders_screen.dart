@@ -89,10 +89,15 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text(
-                                      order.orderNumber,
-                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: AppColors.textPrimary),
+                                    Expanded(
+                                      child: Text(
+                                        order.orderNumber,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: AppColors.textPrimary),
+                                      ),
                                     ),
+                                    const SizedBox(width: 8),
                                     StatusBadge(status: order.status),
                                   ],
                                 ),

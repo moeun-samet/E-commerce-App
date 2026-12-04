@@ -1,11 +1,11 @@
 {
-    "name": "omni_delivery_mobile",
-    "short_name": "omni_delivery_mobile",
+    "name": "Omni POS & Delivery",
+    "short_name": "Omni POS",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#142b5f",
+    "theme_color": "#142b5f",
+    "description": "Omni POS and delivery management app.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

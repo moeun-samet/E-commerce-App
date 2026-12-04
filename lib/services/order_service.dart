@@ -40,9 +40,25 @@ class OrderService {
     required String address,
     required String phone,
     String? note,
+    double? deliveryLatitude,
+    double? deliveryLongitude,
     String paymentMethod = 'Cash on Delivery',
     required List<Map<String, dynamic>> items,
   }) async {
+    if ((deliveryLatitude == null) != (deliveryLongitude == null)) {
+      throw ApiException(
+          'Both delivery coordinates must be provided together.');
+    }
+    if (deliveryLatitude != null &&
+        (!deliveryLatitude.isFinite ||
+            !deliveryLongitude!.isFinite ||
+            deliveryLatitude < -90 ||
+            deliveryLatitude > 90 ||
+            deliveryLongitude < -180 ||
+            deliveryLongitude > 180)) {
+      throw ApiException('Delivery coordinates are outside valid ranges.');
+    }
+
     try {
       final response = await _api.post(
         ApiConstants.orders,
@@ -51,6 +67,8 @@ class OrderService {
           'delivery_address': address.trim(),
           'contact_phone': phone.trim(),
           'delivery_note': note?.trim(),
+          'delivery_latitude': deliveryLatitude,
+          'delivery_longitude': deliveryLongitude,
           'payment_method': paymentMethod,
           'items': items,
         },

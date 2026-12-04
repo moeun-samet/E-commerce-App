@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import '../../core/constants/app_colors.dart';
 import '../../models/order_model.dart';
 import '../../services/order_service.dart';
+import '../../utils/external_actions.dart';
 import '../../widgets/status_badge.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
@@ -19,7 +20,10 @@ class DeliveryTrackingScreen extends StatefulWidget {
 }
 
 class _DeliveryTrackingScreenState extends State<DeliveryTrackingScreen> {
+  static const LatLng _phnomPenhCenter = LatLng(11.5564, 104.9282);
+
   final OrderService _orderService = OrderService();
+  final MapController _mapController = MapController();
 
   DeliveryTracking? _tracking;
   Timer? _timer;
@@ -27,6 +31,7 @@ class _DeliveryTrackingScreenState extends State<DeliveryTrackingScreen> {
   StreamSubscription<dynamic>? _eventsSubscription;
   String? _errorMessage;
   bool _isLoading = true;
+  bool _mapReady = false;
 
   @override
   void initState() {
@@ -52,6 +57,9 @@ class _DeliveryTrackingScreenState extends State<DeliveryTrackingScreen> {
           _tracking = data;
           _errorMessage = null;
           _isLoading = false;
+        });
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _fitMapToLocations();
         });
       }
     } catch (error) {
@@ -126,78 +134,205 @@ class _DeliveryTrackingScreenState extends State<DeliveryTrackingScreen> {
           driverLocationUpdatedAt: updatedAt,
         );
       });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _fitMapToLocations();
+      });
+    }
+  }
+
+  void _fitMapToLocations() {
+    if (!_mapReady || !mounted || _tracking == null) return;
+
+    final points = <LatLng>[];
+    final driverLatitude = _tracking!.driverLatitude;
+    final driverLongitude = _tracking!.driverLongitude;
+    if (driverLatitude != null &&
+        driverLongitude != null &&
+        driverLatitude >= -90 &&
+        driverLatitude <= 90 &&
+        driverLongitude >= -180 &&
+        driverLongitude <= 180) {
+      points.add(LatLng(driverLatitude, driverLongitude));
+    }
+
+    final deliveryLatitude = _tracking!.deliveryLatitude;
+    final deliveryLongitude = _tracking!.deliveryLongitude;
+    if (deliveryLatitude != null &&
+        deliveryLongitude != null &&
+        deliveryLatitude >= -90 &&
+        deliveryLatitude <= 90 &&
+        deliveryLongitude >= -180 &&
+        deliveryLongitude <= 180) {
+      points.add(LatLng(deliveryLatitude, deliveryLongitude));
+    }
+
+    if (points.length > 1) {
+      _mapController.fitCamera(
+        CameraFit.coordinates(
+          coordinates: points,
+          padding: const EdgeInsets.all(44),
+        ),
+      );
+    } else if (points.isNotEmpty) {
+      _mapController.move(points.first, 15);
     }
   }
 
   Widget _buildDriverMap() {
     final latitude = _tracking!.driverLatitude;
     final longitude = _tracking!.driverLongitude;
-    if (latitude == null ||
-        longitude == null ||
-        latitude < -90 ||
-        latitude > 90 ||
-        longitude < -180 ||
-        longitude > 180) {
-      return Card(
-        child: SizedBox(
-          height: 150,
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.location_searching,
-                    color: AppColors.textMuted, size: 28),
-                const SizedBox(height: 8),
-                const Text('Live driver location is not available yet.'),
-                if (_tracking!.driverLocationUpdatedAt != null)
-                  Text(
-                    'Last update: ${_tracking!.driverLocationUpdatedAt!.toLocal()}',
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 11,
-                    ),
-                  ),
-              ],
-            ),
+    final hasDriverLocation = latitude != null &&
+        longitude != null &&
+        latitude >= -90 &&
+        latitude <= 90 &&
+        longitude >= -180 &&
+        longitude <= 180;
+    final driverPosition =
+        hasDriverLocation ? LatLng(latitude, longitude) : null;
+    final deliveryLatitude = _tracking!.deliveryLatitude;
+    final deliveryLongitude = _tracking!.deliveryLongitude;
+    final hasDeliveryLocation = deliveryLatitude != null &&
+        deliveryLongitude != null &&
+        deliveryLatitude >= -90 &&
+        deliveryLatitude <= 90 &&
+        deliveryLongitude >= -180 &&
+        deliveryLongitude <= 180;
+    final deliveryPosition = hasDeliveryLocation
+        ? LatLng(deliveryLatitude, deliveryLongitude)
+        : null;
+    final markers = <Marker>[
+      if (deliveryPosition != null)
+        Marker(
+          point: deliveryPosition,
+          width: 42,
+          height: 48,
+          child: const Icon(
+            Icons.location_pin,
+            color: AppColors.danger,
+            size: 42,
           ),
         ),
-      );
-    }
-
-    final driverPosition = LatLng(latitude, longitude);
+      if (driverPosition != null)
+        Marker(
+          point: driverPosition,
+          width: 44,
+          height: 44,
+          child: const Icon(
+            Icons.delivery_dining,
+            color: AppColors.primary,
+            size: 38,
+          ),
+        ),
+    ];
     return Card(
       clipBehavior: Clip.antiAlias,
       child: SizedBox(
         height: 250,
-        child: FlutterMap(
-          options: MapOptions(
-            initialCenter: driverPosition,
-            initialZoom: 15,
-          ),
+        child: Stack(
           children: [
-            TileLayer(
-              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName: 'com.omnipos.omni_delivery_mobile',
-            ),
-            MarkerLayer(
-              markers: [
-                Marker(
-                  point: driverPosition,
-                  width: 44,
-                  height: 44,
-                  child: const Icon(
-                    Icons.delivery_dining,
-                    color: AppColors.primary,
-                    size: 38,
+            FlutterMap(
+              mapController: _mapController,
+              options: MapOptions(
+                initialCenter:
+                    driverPosition ?? deliveryPosition ?? _phnomPenhCenter,
+                initialZoom: driverPosition == null && deliveryPosition == null
+                    ? 12
+                    : 15,
+                onMapReady: () {
+                  _mapReady = true;
+                  _fitMapToLocations();
+                },
+              ),
+              children: [
+                TileLayer(
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'com.omnipos.omni_delivery_mobile',
+                ),
+                if (driverPosition != null && deliveryPosition != null)
+                  PolylineLayer(
+                    polylines: [
+                      Polyline(
+                        points: [driverPosition, deliveryPosition],
+                        color: AppColors.accent,
+                        strokeWidth: 3,
+                      ),
+                    ],
                   ),
+                if (markers.isNotEmpty)
+                  MarkerLayer(
+                    markers: markers,
+                  ),
+                const RichAttributionWidget(
+                  attributions: [
+                    TextSourceAttribution('© OpenStreetMap contributors'),
+                  ],
                 ),
               ],
             ),
-            const RichAttributionWidget(
-              attributions: [
-                TextSourceAttribution('© OpenStreetMap contributors'),
-              ],
-            ),
+            if (markers.isNotEmpty)
+              Positioned(
+                left: 10,
+                top: 10,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.94),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (hasDeliveryLocation) ...[
+                        const Icon(Icons.location_pin,
+                            color: AppColors.danger, size: 17),
+                        const SizedBox(width: 4),
+                        const Text('អ្នកទទួល', style: TextStyle(fontSize: 11)),
+                      ],
+                      if (hasDeliveryLocation && hasDriverLocation)
+                        const SizedBox(width: 10),
+                      if (hasDriverLocation) ...[
+                        const Icon(Icons.delivery_dining,
+                            color: AppColors.primary, size: 17),
+                        const SizedBox(width: 4),
+                        const Text('អ្នកដឹក', style: TextStyle(fontSize: 11)),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            if (driverPosition == null)
+              Positioned(
+                left: 10,
+                right: 10,
+                bottom: 10,
+                child: IgnorePointer(
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.94),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.location_searching,
+                            color: AppColors.primary, size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            hasDeliveryLocation
+                                ? 'ទីតាំងទទួលបានសម្គាល់លើផែនទី។ កំពុងរង់ចាំ GPS របស់អ្នកដឹកជញ្ជូន។'
+                                : 'កំពុងរង់ចាំ GPS របស់អ្នកដឹកជញ្ជូន។ ការកុម្ម៉ង់ចាស់មិនមានទីតាំងម្ជុលទេ។',
+                            style: const TextStyle(
+                                color: AppColors.textPrimary, fontSize: 12),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -420,13 +555,18 @@ class _DeliveryTrackingScreenState extends State<DeliveryTrackingScreen> {
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
                                     children: [
-                                      const Text(
-                                        'ដំណើរការដឹកជញ្ជូន (Tracking Steps)',
-                                        style: TextStyle(
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.bold,
-                                            color: AppColors.textPrimary),
+                                      const Expanded(
+                                        child: Text(
+                                          'ដំណើរការដឹកជញ្ជូន (Tracking Steps)',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.bold,
+                                              color: AppColors.textPrimary),
+                                        ),
                                       ),
+                                      const SizedBox(width: 8),
                                       StatusBadge(status: _tracking!.status),
                                     ],
                                   ),
@@ -548,6 +688,7 @@ class _DeliveryTrackingScreenState extends State<DeliveryTrackingScreen> {
                                       ),
                                     ),
                                     IconButton(
+                                      tooltip: 'ហៅអ្នកដឹកជញ្ជូន',
                                       icon: const Icon(Icons.phone,
                                           color: AppColors.success),
                                       style: IconButton.styleFrom(
@@ -555,14 +696,13 @@ class _DeliveryTrackingScreenState extends State<DeliveryTrackingScreen> {
                                             const Color(0xFFD1FAE5),
                                         padding: const EdgeInsets.all(12),
                                       ),
-                                      onPressed: () {
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(
-                                          SnackBar(
-                                              content: Text(
-                                                  'Calling driver: ${_tracking!.driverPhone}')),
-                                        );
-                                      },
+                                      onPressed:
+                                          _tracking!.driverPhone.trim().isEmpty
+                                              ? null
+                                              : () => callPhoneNumber(
+                                                    context,
+                                                    _tracking!.driverPhone,
+                                                  ),
                                     ),
                                   ],
                                 ),

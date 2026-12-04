@@ -741,7 +741,7 @@ class _PromoBannerCarouselState extends State<_PromoBannerCarousel> {
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          height: 138,
+          height: 154,
           child: PageView.builder(
             controller: _pageController,
             itemCount: _slides.length,
@@ -756,12 +756,13 @@ class _PromoBannerCarouselState extends State<_PromoBannerCarousel> {
                   tintColor: slide.tintColor,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 18,
-                    vertical: 16,
+                    vertical: 14,
                   ),
                   child: Row(
                     children: [
                       Expanded(
                         child: Column(
+                          mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
@@ -774,19 +775,19 @@ class _PromoBannerCarouselState extends State<_PromoBannerCarousel> {
                                 letterSpacing: 0.2,
                               ),
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 3),
                             Text(
                               slide.title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 color: AppColors.textPrimary,
-                                fontSize: 20,
+                                fontSize: 19,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: -0.4,
                               ),
                             ),
-                            const SizedBox(height: 3),
+                            const SizedBox(height: 2),
                             Text(
                               slide.subtitle,
                               maxLines: 1,
@@ -797,7 +798,7 @@ class _PromoBannerCarouselState extends State<_PromoBannerCarousel> {
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 8),
                             Material(
                               color: Colors.transparent,
                               child: InkWell(

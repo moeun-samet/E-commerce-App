@@ -5,7 +5,7 @@ class ApiConstants {
   static const String googleClientId = String.fromEnvironment(
     'GOOGLE_CLIENT_ID',
     defaultValue:
-        '643600505402-qfbt52mg2j51v9jmnam1cso3mslpnhhi.apps.googleusercontent.com',
+        '12037604996-2jkeam9rl0etffjb8agspd7d3buci86i.apps.googleusercontent.com',
   );
 
   static String get defaultBaseUrl {

@@ -184,9 +184,13 @@ class _LoginScreenState extends State<LoginScreen>
               children: [
                 Icon(Icons.dns_outlined, color: AppColors.primary, size: 22),
                 SizedBox(width: 8),
-                Text(
-                  'Server Connection (API URL)',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                Expanded(
+                  child: Text(
+                    'Server Connection (API URL)',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
                 ),
               ],
             ),

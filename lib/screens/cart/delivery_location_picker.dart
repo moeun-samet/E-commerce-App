@@ -4,6 +4,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../widgets/liquid_glass.dart';
 
 class DeliveryLocationPicker extends StatefulWidget {
   final LatLng? initialLocation;
@@ -93,8 +94,9 @@ class _DeliveryLocationPickerState extends State<DeliveryLocationPicker> {
   Widget build(BuildContext context) {
     final initialCenter = widget.initialLocation ?? _phnomPenh;
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
+    return LiquidGlassBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: const Text('ជ្រើសទីតាំងទទួលទំនិញ'),
       ),
@@ -152,10 +154,11 @@ class _DeliveryLocationPickerState extends State<DeliveryLocationPicker> {
                   left: 16,
                   right: 16,
                   top: 16,
-                  child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Row(
+                  child: LiquidGlassContainer(
+                    borderRadius: 20,
+                    blurSigma: 20,
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
                         children: [
                           const Icon(Icons.touch_app_outlined,
                               color: AppColors.primary),
@@ -178,7 +181,6 @@ class _DeliveryLocationPickerState extends State<DeliveryLocationPicker> {
                           ),
                         ],
                       ),
-                    ),
                   ),
                 ),
               ],
@@ -221,6 +223,7 @@ class _DeliveryLocationPickerState extends State<DeliveryLocationPicker> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

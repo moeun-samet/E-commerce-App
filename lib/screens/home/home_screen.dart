@@ -373,7 +373,7 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
     final user = AuthController.instance.currentUser;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: Row(
           children: [
@@ -612,7 +612,7 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
                       label: Text(cat.nameKhmer ?? cat.name),
                       selected: isSelected,
                       selectedColor: AppColors.primary,
-                      backgroundColor: Colors.white,
+                      backgroundColor: Colors.white.withValues(alpha: 0.72),
                       labelStyle: TextStyle(
                         color:
                             isSelected ? Colors.white : AppColors.textPrimary,
@@ -623,7 +623,8 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
                       side: BorderSide(
                           color: isSelected
                               ? AppColors.primary
-                              : AppColors.border),
+                              : Colors.white.withValues(alpha: 0.92),
+                          width: 1.2),
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(20)),
                       showCheckmark: false,

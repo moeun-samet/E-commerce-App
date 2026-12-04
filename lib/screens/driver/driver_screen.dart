@@ -8,6 +8,7 @@ import '../../models/order_model.dart';
 import '../../services/order_service.dart';
 import '../../state/auth_controller.dart';
 import '../../utils/external_actions.dart';
+import '../../widgets/liquid_glass.dart';
 import '../auth/login_screen.dart';
 
 class DriverScreen extends StatefulWidget {
@@ -222,8 +223,9 @@ class _DriverScreenState extends State<DriverScreen>
   @override
   Widget build(BuildContext context) {
     final user = AuthController.instance.currentUser;
-    return Scaffold(
-      backgroundColor: AppColors.background,
+    return LiquidGlassBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: const Text('ការងារដឹកជញ្ជូន'),
         actions: [
@@ -310,6 +312,7 @@ class _DriverScreenState extends State<DriverScreen>
                           for (final order in _orders) _buildOrderCard(order),
                         ],
                       ),
+      ),
       ),
     );
   }

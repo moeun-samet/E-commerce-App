@@ -113,7 +113,7 @@ class ProfileScreen extends StatelessWidget {
     final user = AuthController.instance.currentUser;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: const Text('ព័ត៌មានគណនី (Profile & Settings)'),
       ),

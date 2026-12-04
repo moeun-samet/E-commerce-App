@@ -7,6 +7,7 @@ import '../../core/constants/app_colors.dart';
 import '../../models/order_model.dart';
 import '../../services/order_service.dart';
 import '../../utils/external_actions.dart';
+import '../../widgets/liquid_glass.dart';
 import '../../widgets/status_badge.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
@@ -442,8 +443,9 @@ class _DeliveryTrackingScreenState extends State<DeliveryTrackingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
+    return LiquidGlassBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: Text('តាមដានការដឹក #${widget.orderId}'),
         actions: [
@@ -790,6 +792,7 @@ class _DeliveryTrackingScreenState extends State<DeliveryTrackingScreen> {
                         ],
                       ),
                     ),
+      ),
     );
   }
 }

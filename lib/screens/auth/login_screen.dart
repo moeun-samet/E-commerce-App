@@ -7,6 +7,7 @@ import '../../core/storage/storage_service.dart';
 import '../../state/auth_controller.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
+import '../../widgets/liquid_glass.dart';
 import '../../widgets/server_status_pill.dart';
 import '../role_home_screen.dart';
 
@@ -370,11 +371,12 @@ class _LoginScreenState extends State<LoginScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
+    return LiquidGlassBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.white.withValues(alpha: 0.55),
+          elevation: 0,
         titleSpacing: 16,
         title: const ServerStatusPill(),
         actions: [
@@ -439,11 +441,10 @@ class _LoginScreenState extends State<LoginScreen>
               const SizedBox(height: 24),
 
               // Tab Bar (Sign In / Register)
-              Container(
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(12),
-                ),
+              LiquidGlassContainer(
+                borderRadius: 18,
+                blurSigma: 18,
+                padding: const EdgeInsets.all(4),
                 child: TabBar(
                   controller: _tabController,
                   indicator: BoxDecoration(
@@ -627,6 +628,7 @@ class _LoginScreenState extends State<LoginScreen>
             ],
           ),
         ),
+      ),
       ),
     );
   }

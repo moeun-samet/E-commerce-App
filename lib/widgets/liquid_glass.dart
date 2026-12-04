@@ -87,13 +87,68 @@ class LiquidGlassBackdrop extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFFF3F6FC),
-            Color(0xFFFAF6EE),
-            Color(0xFFEEF4FF),
+            Color(0xFFEAF2FF),
+            Color(0xFFF6F8FC),
+            Color(0xFFFFF7EA),
           ],
         ),
       ),
-      child: child,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Positioned(
+            top: -90,
+            left: -60,
+            child: _AmbientOrb(
+              size: 260,
+              color: const Color(0xFF0A84FF).withValues(alpha: 0.16),
+            ),
+          ),
+          Positioned(
+            top: 220,
+            right: -80,
+            child: _AmbientOrb(
+              size: 240,
+              color: const Color(0xFFF59E0B).withValues(alpha: 0.14),
+            ),
+          ),
+          Positioned(
+            bottom: -70,
+            left: 20,
+            child: _AmbientOrb(
+              size: 250,
+              color: const Color(0xFF38BDF8).withValues(alpha: 0.15),
+            ),
+          ),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+class _AmbientOrb extends StatelessWidget {
+  final double size;
+  final Color color;
+
+  const _AmbientOrb({required this.size, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            colors: [
+              color,
+              color.withValues(alpha: 0),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

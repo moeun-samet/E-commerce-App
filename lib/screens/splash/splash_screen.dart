@@ -3,6 +3,7 @@ import '../../core/constants/api_constants.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/storage/storage_service.dart';
 import '../../state/auth_controller.dart';
+import '../../widgets/liquid_glass.dart';
 import '../auth/login_screen.dart';
 import '../role_home_screen.dart';
 
@@ -84,9 +85,10 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Center(
+    return LiquidGlassBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: Center(
         child: FadeTransition(
           opacity: _fadeAnimation,
           child: ScaleTransition(
@@ -157,6 +159,7 @@ class _SplashScreenState extends State<SplashScreen>
             ),
           ),
         ),
+      ),
       ),
     );
   }

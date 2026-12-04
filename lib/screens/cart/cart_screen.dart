@@ -9,6 +9,7 @@ import '../../state/cart_controller.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/liquid_glass.dart';
 import 'delivery_location_picker.dart';
 import '../orders/delivery_tracking_screen.dart';
 
@@ -290,8 +291,11 @@ class _CartScreenState extends State<CartScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Cart Items Card
-                Card(
-                  child: Padding(
+                LiquidGlassEntrance(
+                  index: 0,
+                  child: LiquidGlassContainer(
+                    borderRadius: 24,
+                    blurSigma: 20,
                     padding: const EdgeInsets.all(16.0),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -414,8 +418,11 @@ class _CartScreenState extends State<CartScreen> {
                 const SizedBox(height: 16),
 
                 // Delivery Info Card
-                Card(
-                  child: Padding(
+                LiquidGlassEntrance(
+                  index: 1,
+                  child: LiquidGlassContainer(
+                    borderRadius: 24,
+                    blurSigma: 20,
                     padding: const EdgeInsets.all(16.0),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -532,8 +539,11 @@ class _CartScreenState extends State<CartScreen> {
                 const SizedBox(height: 16),
 
                 // Voucher Coupon Card
-                Card(
-                  child: Padding(
+                LiquidGlassEntrance(
+                  index: 2,
+                  child: LiquidGlassContainer(
+                    borderRadius: 24,
+                    blurSigma: 20,
                     padding: const EdgeInsets.all(16.0),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -605,8 +615,11 @@ class _CartScreenState extends State<CartScreen> {
                 const SizedBox(height: 16),
 
                 // Order Price Breakdown Card
-                Card(
-                  child: Padding(
+                LiquidGlassEntrance(
+                  index: 3,
+                  child: LiquidGlassContainer(
+                    borderRadius: 24,
+                    blurSigma: 20,
                     padding: const EdgeInsets.all(16.0),
                     child: Column(
                       children: [

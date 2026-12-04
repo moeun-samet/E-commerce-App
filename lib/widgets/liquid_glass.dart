@@ -55,15 +55,17 @@ class LiquidGlassContainer extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
+                stops: const [0.0, 0.45, 1.0],
                 colors: [
-                  baseTint.withValues(alpha: 0.80),
-                  baseTint.withValues(alpha: 0.56),
+                  baseTint.withValues(alpha: 0.86),
+                  baseTint.withValues(alpha: 0.66),
+                  baseTint.withValues(alpha: 0.54),
                 ],
               ),
               borderRadius: BorderRadius.circular(borderRadius),
               border: Border.all(
-                color: Colors.white.withValues(alpha: 0.88),
-                width: 1.3,
+                color: Colors.white.withValues(alpha: 0.94),
+                width: 1.4,
               ),
             ),
             child: child,

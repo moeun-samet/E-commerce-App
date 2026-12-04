@@ -38,7 +38,7 @@ class CustomButton extends StatelessWidget {
           onPressed: isLoading ? null : onPressed,
           style: OutlinedButton.styleFrom(
             side: BorderSide(color: effectiveBg, width: 1.5),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           ),
           child: _buildChild(effectiveText),
         ),
@@ -54,7 +54,7 @@ class CustomButton extends StatelessWidget {
           backgroundColor: effectiveBg,
           foregroundColor: effectiveText,
           elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         ),
         child: _buildChild(effectiveText),
       ),

@@ -29,13 +29,16 @@ class _ProductCardState extends State<ProductCard> {
       duration: const Duration(milliseconds: 110),
       curve: Curves.easeOut,
       child: Material(
-        color: Colors.white,
-        elevation: 1,
-        shadowColor: const Color(0x080F172A),
+        color: Colors.white.withValues(alpha: 0.82),
+        elevation: 0,
+        shadowColor: const Color(0x140F172A),
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
-          side: const BorderSide(color: AppColors.borderLight),
+          borderRadius: BorderRadius.circular(24),
+          side: BorderSide(
+            color: Colors.white.withValues(alpha: 0.92),
+            width: 1.2,
+          ),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(22),

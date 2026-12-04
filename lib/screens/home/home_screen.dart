@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
@@ -10,6 +9,7 @@ import '../../services/product_service.dart';
 import '../../state/auth_controller.dart';
 import '../../state/cart_controller.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/liquid_glass.dart';
 import '../../widgets/product_card.dart';
 import '../cart/cart_screen.dart';
 import '../orders/orders_screen.dart';
@@ -29,14 +29,16 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       extendBody: true,
-      body: IndexedStack(
-        index: _currentNavIndex,
-        children: const [
-          _HomeFeedView(),
-          OrdersScreen(),
-          CartScreen(),
-          ProfileScreen(),
-        ],
+      body: LiquidGlassBackdrop(
+        child: IndexedStack(
+          index: _currentNavIndex,
+          children: const [
+            _HomeFeedView(),
+            OrdersScreen(),
+            CartScreen(),
+            ProfileScreen(),
+          ],
+        ),
       ),
       bottomNavigationBar: ListenableBuilder(
         listenable: CartController.instance,
@@ -61,46 +63,13 @@ class _HomeScreenState extends State<HomeScreen> {
             top: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(36),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x1F0F172A),
-                      blurRadius: 28,
-                      offset: Offset(0, 10),
-                    ),
-                    BoxShadow(
-                      color: Color(0x0D0A84FF),
-                      blurRadius: 16,
-                      offset: Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(36),
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-                    child: Container(
-                      height: 74,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 5),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.white.withValues(alpha: 0.78),
-                            Colors.white.withValues(alpha: 0.58),
-                          ],
-                        ),
-                        borderRadius: BorderRadius.circular(36),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.88),
-                          width: 1.4,
-                        ),
-                      ),
-                      child: Row(
+              child: LiquidGlassContainer(
+                borderRadius: 36,
+                blurSigma: 24,
+                height: 74,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+                child: Row(
                         children: List.generate(items.length, (index) {
                           final selected = _currentNavIndex == index;
                           final item = items[index];
@@ -210,10 +179,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                   ),
-                ),
-              ),
-            ),
-          );
+                );
         },
       ),
     );

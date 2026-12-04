@@ -123,6 +123,9 @@ class _LoginScreenState extends State<LoginScreen>
         serverClientId: ApiConstants.googleClientId,
         scopes: const ['email', 'profile'],
       );
+      try {
+        await googleSignIn.signOut();
+      } catch (_) {}
       final account = await googleSignIn.signIn();
       if (account == null) {
         if (mounted) setState(() => _isLoading = false);

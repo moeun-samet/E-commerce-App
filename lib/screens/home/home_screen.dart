@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../core/constants/app_colors.dart';
 import '../../models/branch_model.dart';
 import '../../models/category_model.dart';
@@ -516,83 +517,10 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
               ),
 
             // Promo Banner
-            SliverToBoxAdapter(
+            const SliverToBoxAdapter(
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    gradient: AppColors.primaryGradient,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x2202569B),
-                        blurRadius: 12,
-                        offset: Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.25),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.local_offer_outlined,
-                                      color: Colors.white, size: 13),
-                                  SizedBox(width: 5),
-                                  Text(
-                                    'ប្រូម៉ូសិនពិសេស ២០%',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            const Text(
-                              'បញ្ចុះតម្លៃ ២០% ភ្លាមៗ',
-                              style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold),
-                            ),
-                            const SizedBox(height: 4),
-                            const Text(
-                              'ប្រើប្រាស់កូដ "OMNI20" ពេល Checkout',
-                              style: TextStyle(
-                                  color: Color(0xFFE0F2FE), fontSize: 12),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        width: 56,
-                        height: 56,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.18),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.percent,
-                            color: Colors.white, size: 28),
-                      ),
-                    ],
-                  ),
-                ),
+                padding: EdgeInsets.only(top: 6, bottom: 10),
+                child: _PromoBannerCarousel(),
               ),
             ),
 
@@ -729,6 +657,264 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _PromoBannerData {
+  final String eyebrow;
+  final String title;
+  final String subtitle;
+  final String code;
+  final String badgeValue;
+  final String badgeLabel;
+  final Color accentColor;
+  final Color tintColor;
+
+  const _PromoBannerData({
+    required this.eyebrow,
+    required this.title,
+    required this.subtitle,
+    required this.code,
+    required this.badgeValue,
+    required this.badgeLabel,
+    required this.accentColor,
+    required this.tintColor,
+  });
+}
+
+class _PromoBannerCarousel extends StatefulWidget {
+  const _PromoBannerCarousel();
+
+  @override
+  State<_PromoBannerCarousel> createState() => _PromoBannerCarouselState();
+}
+
+class _PromoBannerCarouselState extends State<_PromoBannerCarousel> {
+  static const List<_PromoBannerData> _slides = [
+    _PromoBannerData(
+      eyebrow: 'ការផ្តល់ជូនពិសេស',
+      title: 'បញ្ចុះតម្លៃ ២០%',
+      subtitle: 'សម្រាប់ការកុម្ម៉ង់តាមកម្មវិធី',
+      code: 'OMNI20',
+      badgeValue: '20%',
+      badgeLabel: 'OFF',
+      accentColor: Color(0xFF0A84FF),
+      tintColor: Color(0xFFF2F7FF),
+    ),
+    _PromoBannerData(
+      eyebrow: 'សេវាដឹកជញ្ជូនរហ័ស',
+      title: 'ដឹកជញ្ជូនឥតគិតថ្លៃ',
+      subtitle: 'បញ្ចូលកូដពេលទូទាត់ប្រាក់',
+      code: 'FREESHIP',
+      badgeValue: 'FREE',
+      badgeLabel: 'DELIVERY',
+      accentColor: Color(0xFFD97706),
+      tintColor: Color(0xFFFFFBF2),
+    ),
+  ];
+
+  final PageController _pageController = PageController(viewportFraction: 1);
+  int _activeIndex = 0;
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _copyCode(String code) async {
+    await Clipboard.setData(ClipboardData(text: code));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('បានចម្លងកូដ "$code" រួចរាល់'),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: 138,
+          child: PageView.builder(
+            controller: _pageController,
+            itemCount: _slides.length,
+            onPageChanged: (idx) => setState(() => _activeIndex = idx),
+            itemBuilder: (context, idx) {
+              final slide = _slides[idx];
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: LiquidGlassContainer(
+                  borderRadius: 24,
+                  blurSigma: 20,
+                  tintColor: slide.tintColor,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 16,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              slide.eyebrow,
+                              style: TextStyle(
+                                color: slide.accentColor,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.2,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              slide.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.4,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              slide.subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(10),
+                                onTap: () => _copyCode(slide.code),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: slide.accentColor
+                                        .withValues(alpha: 0.10),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: slide.accentColor
+                                          .withValues(alpha: 0.28),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        slide.code,
+                                        style: TextStyle(
+                                          color: slide.accentColor,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 0.6,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Icon(
+                                        Icons.copy_rounded,
+                                        size: 13,
+                                        color: slide.accentColor,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Container(
+                        width: 78,
+                        height: 88,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.85),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: Colors.white,
+                            width: 1.4,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: slide.accentColor.withValues(alpha: 0.12),
+                              blurRadius: 14,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              slide.badgeValue,
+                              style: TextStyle(
+                                color: slide.accentColor,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: -0.6,
+                                height: 1.0,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              slide.badgeLabel,
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 1.1,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(_slides.length, (idx) {
+            final isActive = idx == _activeIndex;
+            return AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              height: 6,
+              width: isActive ? 18 : 6,
+              decoration: BoxDecoration(
+                color: isActive
+                    ? AppColors.primary
+                    : AppColors.textMuted.withValues(alpha: 0.35),
+                borderRadius: BorderRadius.circular(3),
+              ),
+            );
+          }),
+        ),
+      ],
     );
   }
 }

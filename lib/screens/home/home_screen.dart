@@ -28,6 +28,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      extendBody: true,
       body: IndexedStack(
         index: _currentNavIndex,
         children: const [
@@ -59,56 +60,84 @@ class _HomeScreenState extends State<HomeScreen> {
           return SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 8, 18, 10),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(28),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                  child: Container(
-                    height: 68,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.82),
-                      borderRadius: BorderRadius.circular(28),
-                      border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.9)),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x140F172A),
-                          blurRadius: 24,
-                          offset: Offset(0, 8),
-                        ),
-                      ],
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(36),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x1F0F172A),
+                      blurRadius: 28,
+                      offset: Offset(0, 10),
                     ),
-                    child: Row(
-                      children: List.generate(items.length, (index) {
-                        final selected = _currentNavIndex == index;
-                        final item = items[index];
+                    BoxShadow(
+                      color: Color(0x0D0A84FF),
+                      blurRadius: 16,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(36),
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                    child: Container(
+                      height: 74,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 5),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.white.withValues(alpha: 0.78),
+                            Colors.white.withValues(alpha: 0.58),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(36),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.88),
+                          width: 1.4,
+                        ),
+                      ),
+                      child: Row(
+                        children: List.generate(items.length, (index) {
+                          final selected = _currentNavIndex == index;
+                          final item = items[index];
+                          const activeBlue = Color(0xFF0A84FF);
 
-                        return Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 4, vertical: 6),
+                          return Expanded(
                             child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 260),
+                              duration: const Duration(milliseconds: 240),
                               curve: Curves.easeOutCubic,
+                              margin:
+                                  const EdgeInsets.symmetric(horizontal: 2),
                               decoration: BoxDecoration(
                                 color: selected
-                                    ? const Color(0xFFF2E8D2)
+                                    ? const Color(0xFFE5E7EB)
+                                        .withValues(alpha: 0.72)
                                     : Colors.transparent,
-                                borderRadius: BorderRadius.circular(22),
+                                borderRadius: BorderRadius.circular(28),
+                                border: selected
+                                    ? Border.all(
+                                        color:
+                                            Colors.white.withValues(alpha: 0.8),
+                                        width: 1,
+                                      )
+                                    : null,
                               ),
                               child: Material(
                                 color: Colors.transparent,
-                                borderRadius: BorderRadius.circular(22),
+                                borderRadius: BorderRadius.circular(28),
                                 child: InkWell(
-                                  borderRadius: BorderRadius.circular(22),
+                                  borderRadius: BorderRadius.circular(28),
                                   onTap: () =>
                                       setState(() => _currentNavIndex = index),
                                   child: Column(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                       AnimatedScale(
-                                        scale: selected ? 1.08 : 1,
+                                        scale: selected ? 1.04 : 1.0,
                                         duration:
                                             const Duration(milliseconds: 220),
                                         curve: Curves.easeOutBack,
@@ -116,41 +145,54 @@ class _HomeScreenState extends State<HomeScreen> {
                                           isLabelVisible:
                                               index == 2 && cartCount > 0,
                                           label: Text('$cartCount'),
-                                          child: AnimatedSwitcher(
+                                          child: AnimatedContainer(
                                             duration: const Duration(
-                                                milliseconds: 180),
-                                            transitionBuilder:
-                                                (child, animation) =>
-                                                    ScaleTransition(
-                                              scale: animation,
-                                              child: child,
+                                                milliseconds: 220),
+                                            curve: Curves.easeOutCubic,
+                                            width: 34,
+                                            height: 34,
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              color: selected
+                                                  ? activeBlue
+                                                  : Colors.transparent,
+                                              boxShadow: selected
+                                                  ? [
+                                                      BoxShadow(
+                                                        color: activeBlue
+                                                            .withValues(
+                                                                alpha: 0.35),
+                                                        blurRadius: 10,
+                                                        offset:
+                                                            const Offset(0, 3),
+                                                      ),
+                                                    ]
+                                                  : null,
                                             ),
                                             child: Icon(
                                               selected ? item.$2 : item.$1,
-                                              key: ValueKey(
-                                                  selected ? item.$2 : item.$1),
-                                              size: 21,
+                                              size: 20,
                                               color: selected
-                                                  ? AppColors.primary
-                                                  : AppColors.textSecondary,
+                                                  ? Colors.white
+                                                  : const Color(0xFF1E293B),
                                             ),
                                           ),
                                         ),
                                       ),
-                                      const SizedBox(height: 4),
+                                      const SizedBox(height: 3),
                                       AnimatedDefaultTextStyle(
                                         duration:
                                             const Duration(milliseconds: 200),
                                         curve: Curves.easeOut,
                                         style: TextStyle(
                                           fontSize: 10,
-                                          height: 1,
+                                          height: 1.1,
                                           fontWeight: selected
                                               ? FontWeight.w700
-                                              : FontWeight.w500,
+                                              : FontWeight.w600,
                                           color: selected
-                                              ? AppColors.primary
-                                              : AppColors.textSecondary,
+                                              ? activeBlue
+                                              : const Color(0xFF1E293B),
                                         ),
                                         child: Text(
                                           item.$3,
@@ -163,9 +205,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                               ),
                             ),
-                          ),
-                        );
-                      }),
+                          );
+                        }),
+                      ),
                     ),
                   ),
                 ),

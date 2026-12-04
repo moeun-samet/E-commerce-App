@@ -1,6 +1,6 @@
 {
-    "name": "Omni POS & Delivery",
-    "short_name": "Omni POS",
+    "name": "Multi Shop",
+    "short_name": "Multi Shop",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#142b5f",

@@ -421,7 +421,7 @@ class _LoginScreenState extends State<LoginScreen>
               ),
               const SizedBox(height: 16),
               const Text(
-                'Omni Delivery & POS',
+                'Multi Shop',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 22,

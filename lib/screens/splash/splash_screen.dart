@@ -65,7 +65,7 @@ class _SplashScreenState extends State<SplashScreen>
     }
 
     await AuthController.instance.initialize();
-    await Future.delayed(const Duration(milliseconds: 1500));
+    await Future.delayed(const Duration(milliseconds: 500));
 
     if (!mounted) return;
 
@@ -123,7 +123,7 @@ class _SplashScreenState extends State<SplashScreen>
 
                 // App Title
                 const Text(
-                  'Omni POS & Delivery',
+                  'Multi Shop',
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,

@@ -24,7 +24,7 @@ class OmniDeliveryApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Omni POS & Delivery Enterprise',
+      title: 'Multi Shop',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       home: const SplashScreen(),

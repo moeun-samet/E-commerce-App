@@ -187,6 +187,7 @@ class _CartScreenState extends State<CartScreen> {
         note: _noteController.text.trim(),
         deliveryLatitude: _deliveryLocation?.latitude,
         deliveryLongitude: _deliveryLocation?.longitude,
+        promoCode: cart.promoCode,
         items: cart.toOrderPayload(),
       );
 

@@ -6,7 +6,6 @@ import 'package:latlong2/latlong.dart';
 import '../../core/constants/app_colors.dart';
 import '../../models/order_model.dart';
 import '../../services/order_service.dart';
-import '../../utils/external_actions.dart';
 import '../../widgets/liquid_glass.dart';
 import '../../widgets/status_badge.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
@@ -479,14 +478,14 @@ class _DeliveryTrackingScreenState extends State<DeliveryTrackingScreen> {
                       padding: const EdgeInsets.all(16.0),
                       child: Column(
                         children: [
-                          // ETA & Status Banner Card
-                          Card(
-                            child: Container(
+                          // ETA & Status Banner Card (Liquid Glass Editorial)
+                          LiquidGlassEntrance(
+                            index: 0,
+                            child: LiquidGlassContainer(
+                              borderRadius: 24,
+                              blurSigma: 22,
+                              tintColor: const Color(0xFFF2F7FF),
                               padding: const EdgeInsets.all(20),
-                              decoration: BoxDecoration(
-                                gradient: AppColors.primaryGradient,
-                                borderRadius: BorderRadius.circular(16),
-                              ),
                               child: Row(
                                 children: [
                                   Expanded(
@@ -496,49 +495,112 @@ class _DeliveryTrackingScreenState extends State<DeliveryTrackingScreen> {
                                       children: [
                                         Container(
                                           padding: const EdgeInsets.symmetric(
-                                              horizontal: 8, vertical: 4),
+                                              horizontal: 10, vertical: 5),
                                           decoration: BoxDecoration(
-                                            color: Colors.white
-                                                .withValues(alpha: 0.2),
+                                            color: AppColors.primary
+                                                .withValues(alpha: 0.10),
                                             borderRadius:
                                                 BorderRadius.circular(20),
+                                            border: Border.all(
+                                              color: AppColors.primary
+                                                  .withValues(alpha: 0.22),
+                                            ),
                                           ),
-                                          child: Text(
-                                            _tracking!.statusLabelKhmer,
-                                            style: const TextStyle(
-                                                color: Colors.white,
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.bold),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              if (_tracking!.currentStep < 4 &&
+                                                  _tracking!.currentStep > 0) ...[
+                                                const LiquidGlassPulseDot(
+                                                  color: AppColors.primary,
+                                                  size: 8,
+                                                ),
+                                                const SizedBox(width: 6),
+                                              ],
+                                              Flexible(
+                                                child: Text(
+                                                  _tracking!.statusLabelKhmer,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    color: AppColors.primary,
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ),
-                                        const SizedBox(height: 10),
+                                        const SizedBox(height: 12),
                                         const Text(
                                           'ពេលវេលាដឹកជញ្ជូនប៉ាន់ស្មាន',
                                           style: TextStyle(
-                                              color: Color(0xFFE0F2FE),
-                                              fontSize: 12),
+                                            color: AppColors.textSecondary,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w500,
+                                          ),
                                         ),
-                                        const SizedBox(height: 4),
+                                        const SizedBox(height: 2),
                                         Text(
                                           '${_tracking!.estimatedDeliveryMinutes} នាទី',
                                           style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 26,
-                                              fontWeight: FontWeight.bold),
+                                            color: AppColors.textPrimary,
+                                            fontSize: 28,
+                                            fontWeight: FontWeight.w900,
+                                            letterSpacing: -0.6,
+                                          ),
                                         ),
                                       ],
                                     ),
                                   ),
+                                  const SizedBox(width: 12),
                                   Container(
-                                    width: 64,
-                                    height: 64,
+                                    width: 76,
+                                    height: 84,
                                     decoration: BoxDecoration(
-                                      color:
-                                          Colors.white.withValues(alpha: 0.2),
-                                      shape: BoxShape.circle,
+                                      color: Colors.white.withValues(alpha: 0.85),
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(
+                                        color: Colors.white,
+                                        width: 1.4,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: AppColors.primary
+                                              .withValues(alpha: 0.12),
+                                          blurRadius: 14,
+                                          offset: const Offset(0, 6),
+                                        ),
+                                      ],
                                     ),
-                                    child: const Icon(Icons.access_time_filled,
-                                        color: Colors.white, size: 36),
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          '${_tracking!.currentStep}/4',
+                                          style: const TextStyle(
+                                            color: AppColors.primary,
+                                            fontSize: 22,
+                                            fontWeight: FontWeight.w900,
+                                            letterSpacing: -0.5,
+                                            height: 1.0,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        const Text(
+                                          'STEP',
+                                          style: TextStyle(
+                                            color: AppColors.textSecondary,
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.w700,
+                                            letterSpacing: 1.1,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ],
                               ),
@@ -547,8 +609,11 @@ class _DeliveryTrackingScreenState extends State<DeliveryTrackingScreen> {
                           const SizedBox(height: 16),
 
                           // Delivery Timeline Card
-                          Card(
-                            child: Padding(
+                          LiquidGlassEntrance(
+                            index: 1,
+                            child: LiquidGlassContainer(
+                              borderRadius: 24,
+                              blurSigma: 20,
                               padding: const EdgeInsets.all(20.0),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -619,13 +684,19 @@ class _DeliveryTrackingScreenState extends State<DeliveryTrackingScreen> {
                           ),
                           const SizedBox(height: 16),
 
-                          _buildDriverMap(),
+                          LiquidGlassEntrance(
+                            index: 2,
+                            child: _buildDriverMap(),
+                          ),
                           const SizedBox(height: 16),
 
                           if (_tracking!.driverName.isNotEmpty) ...[
-                            // Driver Card
-                            Card(
-                              child: Padding(
+                            // Driver Card (Clean Customer View)
+                            LiquidGlassEntrance(
+                              index: 3,
+                              child: LiquidGlassContainer(
+                                borderRadius: 22,
+                                blurSigma: 20,
                                 padding: const EdgeInsets.all(16.0),
                                 child: Row(
                                   children: [
@@ -637,6 +708,10 @@ class _DeliveryTrackingScreenState extends State<DeliveryTrackingScreen> {
                                               ? NetworkImage(
                                                   _tracking!.driverAvatar)
                                               : null,
+                                      child: _tracking!.driverAvatar.isEmpty
+                                          ? const Icon(Icons.delivery_dining,
+                                              color: AppColors.primary)
+                                          : null,
                                     ),
                                     const SizedBox(width: 14),
                                     Expanded(
@@ -644,67 +719,71 @@ class _DeliveryTrackingScreenState extends State<DeliveryTrackingScreen> {
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
+                                          const Text(
+                                            'អ្នកដឹកជញ្ជូន',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: AppColors.textSecondary,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
                                           Text(
                                             _tracking!.driverName,
                                             style: const TextStyle(
                                                 fontWeight: FontWeight.bold,
-                                                fontSize: 14,
+                                                fontSize: 15,
                                                 color: AppColors.textPrimary),
                                           ),
-                                          const SizedBox(height: 2),
-                                          Row(
-                                            children: [
-                                              Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                        horizontal: 6,
-                                                        vertical: 2),
-                                                decoration: BoxDecoration(
-                                                  color:
-                                                      const Color(0xFFF1F5F9),
-                                                  borderRadius:
-                                                      BorderRadius.circular(4),
-                                                ),
-                                                child: Text(
-                                                  _tracking!.driverPlateNumber,
-                                                  style: const TextStyle(
-                                                      fontSize: 11,
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                      color: AppColors.primary),
-                                                ),
+                                          if (_tracking!.driverPlateNumber
+                                              .trim()
+                                              .isNotEmpty) ...[
+                                            const SizedBox(height: 4),
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 2),
+                                              decoration: BoxDecoration(
+                                                color: AppColors.primary
+                                                    .withValues(alpha: 0.08),
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
                                               ),
-                                              const SizedBox(width: 8),
-                                              const Icon(Icons.star,
-                                                  size: 12,
-                                                  color: Color(0xFFF59E0B)),
-                                              const SizedBox(width: 2),
-                                              const Text('4.9',
-                                                  style: TextStyle(
-                                                      fontSize: 11,
-                                                      fontWeight:
-                                                          FontWeight.bold)),
-                                            ],
-                                          ),
+                                              child: Text(
+                                                _tracking!.driverPlateNumber,
+                                                style: const TextStyle(
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: AppColors.primary),
+                                              ),
+                                            ),
+                                          ],
                                         ],
                                       ),
                                     ),
-                                    IconButton(
-                                      tooltip: 'ហៅអ្នកដឹកជញ្ជូន',
-                                      icon: const Icon(Icons.phone,
-                                          color: AppColors.success),
-                                      style: IconButton.styleFrom(
-                                        backgroundColor:
-                                            const Color(0xFFD1FAE5),
-                                        padding: const EdgeInsets.all(12),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFFEF3C7)
+                                            .withValues(alpha: 0.8),
+                                        borderRadius: BorderRadius.circular(14),
                                       ),
-                                      onPressed:
-                                          _tracking!.driverPhone.trim().isEmpty
-                                              ? null
-                                              : () => callPhoneNumber(
-                                                    context,
-                                                    _tracking!.driverPhone,
-                                                  ),
+                                      child: const Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(Icons.star_rounded,
+                                              size: 15,
+                                              color: Color(0xFFF59E0B)),
+                                          SizedBox(width: 3),
+                                          Text('4.9',
+                                              style: TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: AppColors.textPrimary)),
+                                        ],
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -714,8 +793,11 @@ class _DeliveryTrackingScreenState extends State<DeliveryTrackingScreen> {
                           ],
 
                           // Delivery Destination Card
-                          Card(
-                            child: Padding(
+                          LiquidGlassEntrance(
+                            index: 4,
+                            child: LiquidGlassContainer(
+                              borderRadius: 22,
+                              blurSigma: 20,
                               padding: const EdgeInsets.all(16.0),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,

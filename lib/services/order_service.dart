@@ -43,6 +43,7 @@ class OrderService {
     double? deliveryLatitude,
     double? deliveryLongitude,
     String paymentMethod = 'Cash on Delivery',
+    String? promoCode,
     required List<Map<String, dynamic>> items,
   }) async {
     if ((deliveryLatitude == null) != (deliveryLongitude == null)) {
@@ -70,6 +71,8 @@ class OrderService {
           'delivery_latitude': deliveryLatitude,
           'delivery_longitude': deliveryLongitude,
           'payment_method': paymentMethod,
+          if (promoCode != null && promoCode.trim().isNotEmpty)
+            'promo_code': promoCode.trim().toUpperCase(),
           'items': items,
         },
         requiresAuth: true,

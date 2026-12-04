@@ -3,6 +3,7 @@ import '../../core/constants/app_colors.dart';
 import '../../models/order_model.dart';
 import '../../services/order_service.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/liquid_glass.dart';
 import '../../widgets/status_badge.dart';
 import 'delivery_tracking_screen.dart';
 
@@ -75,19 +76,27 @@ class _OrdersScreenState extends State<OrdersScreen> {
                           ? order.items.map((i) => '${i.quantity}x ${i.productName}').join(', ')
                           : 'មុខទំនិញដឹកជញ្ជូន';
 
-                      return Card(
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(16),
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => DeliveryTrackingScreen(orderId: order.id),
-                              ),
-                            );
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.all(16.0),
+                      return LiquidGlassEntrance(
+                        index: idx,
+                        child: LiquidGlassContainer(
+                          borderRadius: 22,
+                          blurSigma: 20,
+                          child: Material(
+                            color: Colors.transparent,
+                            borderRadius: BorderRadius.circular(22),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(22),
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        DeliveryTrackingScreen(orderId: order.id),
+                                  ),
+                                );
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.all(16.0),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -151,7 +160,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             ),
                           ),
                         ),
-                      );
+                      ),
+                    ),
+                  );
                     },
                   ),
                 ),

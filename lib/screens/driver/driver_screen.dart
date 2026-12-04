@@ -320,10 +320,13 @@ class _DriverScreenState extends State<DriverScreen>
   Widget _buildOrderCard(Order order) {
     final isActive = _activeOrderId == order.id;
     final anotherIsActive = _activeOrderId != null && !isActive;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+    return LiquidGlassEntrance(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.only(bottom: 12),
+        child: LiquidGlassContainer(
+          borderRadius: 24,
+          blurSigma: 20,
+          padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -421,25 +424,49 @@ class _DriverScreenState extends State<DriverScreen>
               ),
             ],
             if (order.contactPhone.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Row(
-                children: [
-                  const Icon(Icons.phone_outlined,
-                      size: 18, color: AppColors.primary),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      order.contactPhone,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.65),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.9)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.phone_outlined,
+                        size: 18, color: AppColors.primary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        order.contactPhone,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                        ),
+                      ),
                     ),
-                  ),
-                  TextButton.icon(
-                    onPressed: () =>
-                        callPhoneNumber(context, order.contactPhone),
-                    icon: const Icon(Icons.call_outlined, size: 18),
-                    label: const Text('ហៅអតិថិជន'),
-                  ),
-                ],
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.success,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 8),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: () =>
+                          callPhoneNumber(context, order.contactPhone),
+                      icon: const Icon(Icons.call_rounded, size: 17),
+                      label: const Text(
+                        'ហៅអតិថិជន',
+                        style: TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
             const SizedBox(height: 14),
@@ -545,6 +572,7 @@ class _DriverScreenState extends State<DriverScreen>
                 ),
               ),
           ],
+        ),
         ),
       ),
     );

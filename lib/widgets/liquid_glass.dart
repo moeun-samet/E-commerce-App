@@ -152,3 +152,126 @@ class _AmbientOrb extends StatelessWidget {
     );
   }
 }
+
+class LiquidGlassEntrance extends StatefulWidget {
+  final Widget child;
+  final int index;
+  final Duration duration;
+
+  const LiquidGlassEntrance({
+    super.key,
+    required this.child,
+    this.index = 0,
+    this.duration = const Duration(milliseconds: 380),
+  });
+
+  @override
+  State<LiquidGlassEntrance> createState() => _LiquidGlassEntranceState();
+}
+
+class _LiquidGlassEntranceState extends State<LiquidGlassEntrance>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _opacity;
+  late final Animation<Offset> _slide;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(vsync: this, duration: widget.duration);
+    final curve = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeOutCubic,
+    );
+    _opacity = Tween<double>(begin: 0.0, end: 1.0).animate(curve);
+    _slide = Tween<Offset>(
+      begin: const Offset(0, 0.05),
+      end: Offset.zero,
+    ).animate(curve);
+
+    final delayMs = (widget.index.clamp(0, 6)) * 45;
+    if (delayMs == 0) {
+      _controller.forward();
+    } else {
+      Future.delayed(Duration(milliseconds: delayMs), () {
+        if (mounted) _controller.forward();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: _opacity,
+      child: SlideTransition(
+        position: _slide,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+class LiquidGlassPulseDot extends StatefulWidget {
+  final Color color;
+  final double size;
+
+  const LiquidGlassPulseDot({
+    super.key,
+    required this.color,
+    this.size = 9,
+  });
+
+  @override
+  State<LiquidGlassPulseDot> createState() => _LiquidGlassPulseDotState();
+}
+
+class _LiquidGlassPulseDotState extends State<LiquidGlassPulseDot>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final scale = 0.85 + (_controller.value * 0.35);
+        return Container(
+          width: widget.size,
+          height: widget.size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: widget.color,
+            boxShadow: [
+              BoxShadow(
+                color: widget.color.withValues(alpha: 0.45 * _controller.value),
+                blurRadius: 6 * scale,
+                spreadRadius: 2 * _controller.value,
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}

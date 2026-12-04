@@ -118,7 +118,12 @@ class ProfileScreen extends StatelessWidget {
         title: const Text('ព័ត៌មានគណនី (Profile & Settings)'),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          16,
+          16,
+          24 + MediaQuery.paddingOf(context).bottom,
+        ),
         child: Column(
           children: [
             // User Header Card

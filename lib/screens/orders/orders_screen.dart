@@ -61,7 +61,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   onRefresh: _loadOrders,
                   color: AppColors.primary,
                   child: ListView.separated(
-                    padding: const EdgeInsets.all(16),
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      16,
+                      16,
+                      24 + MediaQuery.paddingOf(context).bottom,
+                    ),
                     itemCount: _orders.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 12),
                     itemBuilder: (context, idx) {

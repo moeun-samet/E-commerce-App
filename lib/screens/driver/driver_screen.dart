@@ -23,6 +23,8 @@ class _DriverScreenState extends State<DriverScreen>
   List<Order> _orders = [];
   StreamSubscription<Position>? _locationSubscription;
   int? _activeOrderId;
+  int? _respondingOrderId;
+  int? _deliveringOrderId;
   bool _isLoading = true;
   bool _isStartingLocation = false;
   bool _isForeground = true;
@@ -164,6 +166,47 @@ class _DriverScreenState extends State<DriverScreen>
     _activeOrderId = null;
     await subscription?.cancel();
     if (mounted) setState(() {});
+  }
+
+  Future<void> _respondAssignment(Order order, String action) async {
+    if (_respondingOrderId != null) return;
+    setState(() => _respondingOrderId = order.id);
+    try {
+      await _orderService.respondDriverAssignment(order.id, action);
+      await _loadAssignedOrders();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(error.toString().replaceFirst('Exception: ', '')),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _respondingOrderId = null);
+    }
+  }
+
+  Future<void> _markDelivered(Order order) async {
+    if (_deliveringOrderId != null) return;
+    setState(() => _deliveringOrderId = order.id);
+    try {
+      await _orderService.markDriverOrderDelivered(order.id);
+      if (_activeOrderId == order.id) {
+        await _stopLocationUpdates();
+      }
+      await _loadAssignedOrders();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(error.toString().replaceFirst('Exception: ', '')),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _deliveringOrderId = null);
+    }
   }
 
   Future<void> _logout() async {
@@ -397,28 +440,99 @@ class _DriverScreenState extends State<DriverScreen>
               ),
             ],
             const SizedBox(height: 14),
-            SizedBox(
-              width: double.infinity,
-              child: isActive
-                  ? OutlinedButton.icon(
-                      onPressed: _stopLocationUpdates,
-                      icon: const Icon(Icons.stop_circle_outlined),
-                      label: const Text('បញ្ឈប់ការចែករំលែកទីតាំង'),
-                    )
-                  : FilledButton.icon(
-                      onPressed: anotherIsActive || _isStartingLocation
+            if (order.driverAcceptStatus == 'PENDING') ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEF3C7),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Text(
+                  'មានការចាត់តាំងថ្មី! សូមចុចទទួល ឬបដិសេធប្រសិនបើកំពុងរវល់។',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF92400E),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.success,
+                      ),
+                      onPressed: _respondingOrderId == order.id
                           ? null
-                          : () => _startLocationUpdates(order),
-                      icon: const Icon(Icons.my_location),
-                      label: Text(
-                        anotherIsActive
-                            ? 'កំពុងចែករំលែកទីតាំងលើការដឹកផ្សេង'
-                            : _isStartingLocation
-                                ? 'កំពុងចាប់ផ្ដើមចែករំលែកទីតាំង…'
-                                : 'ចាប់ផ្ដើមដឹក និងចែករំលែកទីតាំង',
+                          : () => _respondAssignment(order, 'accept'),
+                      child: Text(
+                        _respondingOrderId == order.id ? '...' : 'ទទួលការដឹក',
                       ),
                     ),
-            ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.danger,
+                      ),
+                      onPressed: _respondingOrderId == order.id
+                          ? null
+                          : () => _respondAssignment(order, 'decline'),
+                      child: Text(
+                        _respondingOrderId == order.id
+                            ? '...'
+                            : 'កំពុងរវល់ / មិនទទួល',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ] else ...[
+              SizedBox(
+                width: double.infinity,
+                child: isActive
+                    ? OutlinedButton.icon(
+                        onPressed: _stopLocationUpdates,
+                        icon: const Icon(Icons.stop_circle_outlined),
+                        label: const Text('បញ្ឈប់ការចែករំលែកទីតាំង'),
+                      )
+                    : FilledButton.icon(
+                        onPressed: anotherIsActive || _isStartingLocation
+                            ? null
+                            : () => _startLocationUpdates(order),
+                        icon: const Icon(Icons.my_location),
+                        label: Text(
+                          anotherIsActive
+                              ? 'កំពុងចែករំលែកទីតាំងលើការដឹកផ្សេង'
+                              : _isStartingLocation
+                                  ? 'កំពុងចាប់ផ្ដើមចែករំលែកទីតាំង…'
+                                  : 'ចាប់ផ្ដើមដឹក និងចែករំលែកទីតាំង',
+                        ),
+                      ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.success,
+                  ),
+                  onPressed: _deliveringOrderId == order.id
+                      ? null
+                      : () => _markDelivered(order),
+                  icon: const Icon(Icons.check_circle_outline),
+                  label: Text(
+                    _deliveringOrderId == order.id
+                        ? 'កំពុងរក្សាទុក…'
+                        : 'Mark Delivered (ដឹកជញ្ជូនរួចរាល់)',
+                  ),
+                ),
+              ),
+            ],
             if (isActive)
               const Padding(
                 padding: EdgeInsets.only(top: 8),

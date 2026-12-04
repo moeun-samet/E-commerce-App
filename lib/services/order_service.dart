@@ -113,6 +113,20 @@ class OrderService {
     return null;
   }
 
+  Future<void> respondDriverAssignment(int orderId, String action) async {
+    await _api.post(
+      '${ApiConstants.orders}/$orderId/driver/$action',
+      requiresAuth: true,
+    );
+  }
+
+  Future<void> markDriverOrderDelivered(int orderId) async {
+    await _api.post(
+      '${ApiConstants.orders}/$orderId/driver/deliver',
+      requiresAuth: true,
+    );
+  }
+
   Future<WebSocketChannel> connectToOrderEvents(int orderId) async {
     final storage = await StorageService.getInstance();
     final token = storage.getToken();

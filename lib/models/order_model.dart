@@ -40,6 +40,7 @@ class Order {
   final double? deliveryLatitude;
   final double? deliveryLongitude;
   final String? deliveryNote;
+  final String? driverAcceptStatus;
   final String contactPhone;
   final double totalAmount;
   final String paymentMethod;
@@ -55,6 +56,7 @@ class Order {
     this.deliveryLatitude,
     this.deliveryLongitude,
     this.deliveryNote,
+    this.driverAcceptStatus,
     required this.contactPhone,
     required this.totalAmount,
     this.paymentMethod = 'Cash on Delivery',
@@ -92,6 +94,7 @@ class Order {
       deliveryLatitude: (json['delivery_latitude'] as num?)?.toDouble(),
       deliveryLongitude: (json['delivery_longitude'] as num?)?.toDouble(),
       deliveryNote: json['delivery_note']?.toString(),
+      driverAcceptStatus: json['driver_accept_status']?.toString(),
       contactPhone: json['contact_phone']?.toString() ?? '',
       totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
       paymentMethod: json['payment_method']?.toString() ?? 'Cash on Delivery',
@@ -113,6 +116,7 @@ class DeliveryTracking {
   final double? deliveryLatitude;
   final double? deliveryLongitude;
   final String? deliveryNote;
+  final String? driverAcceptStatus;
   final String contactPhone;
   final String driverName;
   final String driverPhone;
@@ -133,6 +137,7 @@ class DeliveryTracking {
     this.deliveryLatitude,
     this.deliveryLongitude,
     this.deliveryNote,
+    this.driverAcceptStatus,
     required this.contactPhone,
     required this.driverName,
     required this.driverPhone,
@@ -186,6 +191,7 @@ class DeliveryTracking {
       deliveryLatitude: (json['delivery_latitude'] as num?)?.toDouble(),
       deliveryLongitude: (json['delivery_longitude'] as num?)?.toDouble(),
       deliveryNote: json['delivery_note']?.toString(),
+      driverAcceptStatus: json['driver_accept_status']?.toString(),
       contactPhone: json['contact_phone']?.toString() ?? '',
       driverName: json['driver_name']?.toString() ?? '',
       driverPhone: json['driver_phone']?.toString() ?? '',

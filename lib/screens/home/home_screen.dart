@@ -88,42 +88,49 @@ class _HomeScreenState extends State<HomeScreen> {
             top: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: LiquidGlassContainer(
-                borderRadius: 36,
-                blurSigma: 24,
-                height: 74,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final slotWidth = constraints.maxWidth / items.length;
-                    const activeBlue = Color(0xFF0A84FF);
-                    final activePos =
-                        _dragPillIndex ?? _currentNavIndex.toDouble();
+              child: LayoutBuilder(
+                builder: (context, outerConstraints) {
+                  const barHeight = 74.0;
+                  final innerWidth = outerConstraints.maxWidth - 12;
+                  final slotWidth = innerWidth / items.length;
+                  const activeBlue = Color(0xFF0A84FF);
+                  final activePos =
+                      _dragPillIndex ?? _currentNavIndex.toDouble();
+                  final pillRect = Rect.fromLTWH(
+                    6 + (activePos * slotWidth) + 2,
+                    5,
+                    slotWidth - 4,
+                    barHeight - 10,
+                  );
 
-                    void updateDrag(double dx) {
-                      final nextPos = ((dx / slotWidth) - 0.5)
-                          .clamp(0.0, items.length - 1.0);
-                      final nearestTab = nextPos.round();
-                      setState(() {
-                        _isDraggingNav = true;
-                        _dragPillIndex = nextPos;
-                        _currentNavIndex = nearestTab;
-                      });
-                    }
+                  void updateDrag(double dx) {
+                    final nextPos = ((dx / slotWidth) - 0.5)
+                        .clamp(0.0, items.length - 1.0);
+                    final nearestTab = nextPos.round();
+                    setState(() {
+                      _isDraggingNav = true;
+                      _dragPillIndex = nextPos;
+                      _currentNavIndex = nearestTab;
+                    });
+                  }
 
-                    void endDrag() {
-                      final snapped = (_dragPillIndex ?? _currentNavIndex.toDouble())
-                          .round()
-                          .clamp(0, items.length - 1);
-                      setState(() {
-                        _isDraggingNav = false;
-                        _dragPillIndex = null;
-                        _currentNavIndex = snapped;
-                      });
-                    }
+                  void endDrag() {
+                    final snapped = (_dragPillIndex ?? _currentNavIndex.toDouble())
+                        .round()
+                        .clamp(0, items.length - 1);
+                    setState(() {
+                      _isDraggingNav = false;
+                      _dragPillIndex = null;
+                      _currentNavIndex = snapped;
+                    });
+                  }
 
-                    return GestureDetector(
+                  return LiquidGlassShaderBar(
+                    height: barHeight,
+                    borderRadius: 36,
+                    pillRect: pillRect,
+                    isDragging: _isDraggingNav,
+                    child: GestureDetector(
                       behavior: HitTestBehavior.translucent,
                       onHorizontalDragStart: (d) =>
                           updateDrag(d.localPosition.dx),
@@ -148,17 +155,17 @@ class _HomeScreenState extends State<HomeScreen> {
                               curve: Curves.easeOutCubic,
                               child: Container(
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFE5E7EB)
-                                      .withValues(alpha: _isDraggingNav ? 0.85 : 0.72),
+                                  color: const Color(0xFFE5E7EB).withValues(
+                                      alpha: _isDraggingNav ? 0.52 : 0.44),
                                   borderRadius: BorderRadius.circular(28),
                                   border: Border.all(
-                                    color: Colors.white.withValues(alpha: 0.90),
+                                    color: Colors.white.withValues(alpha: 0.92),
                                     width: 1.2,
                                   ),
                                   boxShadow: [
                                     BoxShadow(
                                       color: Color(_isDraggingNav
-                                          ? 0x1F0F172A
+                                          ? 0x220F172A
                                           : 0x120F172A),
                                       blurRadius: _isDraggingNav ? 16 : 10,
                                       offset: const Offset(0, 3),
@@ -247,9 +254,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ],
                       ),
-                    );
-                  },
-                ),
+                    ),
+                  );
+                },
               ),
             ),
           );

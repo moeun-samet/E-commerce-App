@@ -335,3 +335,109 @@ class LiquidGlassAppBar extends StatelessWidget implements PreferredSizeWidget {
     );
   }
 }
+
+class LiquidGlassShaderBar extends StatefulWidget {
+  final Widget child;
+  final double height;
+  final double borderRadius;
+  final Rect pillRect;
+  final bool isDragging;
+
+  const LiquidGlassShaderBar({
+    super.key,
+    required this.child,
+    required this.height,
+    required this.borderRadius,
+    required this.pillRect,
+    this.isDragging = false,
+  });
+
+  @override
+  State<LiquidGlassShaderBar> createState() => _LiquidGlassShaderBarState();
+}
+
+class _LiquidGlassShaderBarState extends State<LiquidGlassShaderBar> {
+  static Future<FragmentProgram?>? _programFuture;
+  FragmentProgram? _program;
+
+  static Future<FragmentProgram?> _loadProgram() {
+    _programFuture ??= FragmentProgram.fromAsset('shaders/liquid_glass_lens.frag')
+        .then<FragmentProgram?>((p) => p)
+        .catchError((_) => null);
+    return _programFuture!;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (ImageFilter.isShaderFilterSupported) {
+      _loadProgram().then((program) {
+        if (mounted && program != null) {
+          setState(() => _program = program);
+        }
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ImageFilter filter;
+    if (ImageFilter.isShaderFilterSupported && _program != null) {
+      final shader = _program!.fragmentShader();
+      // Indices 0..1 are uSize (auto-set by ImageFilter.shader)
+      shader.setFloat(2, widget.pillRect.left);
+      shader.setFloat(3, widget.pillRect.top);
+      shader.setFloat(4, widget.pillRect.width);
+      shader.setFloat(5, widget.pillRect.height);
+      shader.setFloat(6, widget.borderRadius);
+      shader.setFloat(7, widget.isDragging ? 1.0 : 0.0);
+      filter = ImageFilter.shader(shader);
+    } else {
+      filter = ImageFilter.blur(sigmaX: 24, sigmaY: 24);
+    }
+
+    return Container(
+      height: widget.height,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(widget.borderRadius),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1D0F172A),
+            blurRadius: 26,
+            offset: Offset(0, 10),
+          ),
+          BoxShadow(
+            color: Color(0x0D0A84FF),
+            blurRadius: 12,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(widget.borderRadius),
+        child: BackdropFilter(
+          filter: filter,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Colors.white.withValues(alpha: 0.42),
+                  Colors.white.withValues(alpha: 0.22),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(widget.borderRadius),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.90),
+                width: 1.3,
+              ),
+            ),
+            child: widget.child,
+          ),
+        ),
+      ),
+    );
+  }
+}

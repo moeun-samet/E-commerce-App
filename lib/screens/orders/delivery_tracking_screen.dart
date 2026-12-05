@@ -5,7 +5,9 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import '../../core/constants/app_colors.dart';
 import '../../models/order_model.dart';
+import '../../services/delivery_alert_service.dart';
 import '../../services/order_service.dart';
+import '../../state/app_settings_controller.dart';
 import '../../widgets/liquid_glass.dart';
 import '../../widgets/status_badge.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
@@ -32,13 +34,15 @@ class _DeliveryTrackingScreenState extends State<DeliveryTrackingScreen> {
   String? _errorMessage;
   bool _isLoading = true;
   bool _mapReady = false;
+  String? _previousStatus;
+  bool _hasPlayedDeliveredAlert = false;
 
   @override
   void initState() {
     super.initState();
     _fetchStatus();
     _connectToEvents();
-    _timer = Timer.periodic(const Duration(seconds: 30), (_) => _fetchStatus());
+    _timer = Timer.periodic(const Duration(seconds: 12), (_) => _fetchStatus());
   }
 
   @override
@@ -53,11 +57,36 @@ class _DeliveryTrackingScreenState extends State<DeliveryTrackingScreen> {
     try {
       final data = await _orderService.getDeliveryTracking(widget.orderId);
       if (mounted) {
+        final nextStatus = data?.status.toUpperCase() ?? '';
+        final justDelivered = nextStatus == 'DELIVERED' &&
+            _previousStatus != null &&
+            _previousStatus != 'DELIVERED' &&
+            !_hasPlayedDeliveredAlert;
+        if (nextStatus.isNotEmpty) {
+          _previousStatus = nextStatus;
+        }
+
         setState(() {
           _tracking = data;
           _errorMessage = null;
           _isLoading = false;
         });
+        if (justDelivered) {
+          _hasPlayedDeliveredAlert = true;
+          unawaited(DeliveryAlertService.playDeliveredAlert());
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                AppSettingsController.instance.tr(
+                  'ការដឹកជញ្ជូនបានដល់គោលដៅហើយ!',
+                  'Your order has been delivered!',
+                ),
+              ),
+              backgroundColor: AppColors.success,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
         WidgetsBinding.instance.addPostFrameCallback((_) {
           _fitMapToLocations();
         });

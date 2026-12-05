@@ -119,3 +119,109 @@ class _ServerStatusPillState extends State<ServerStatusPill> {
     );
   }
 }
+
+Future<void> showWakeServerDialog(BuildContext context) async {
+  var wakeAttempt = 0;
+  var isWaking = false;
+  String? statusText;
+  var succeeded = false;
+
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setDialogState) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.dns_outlined, color: Color(0xFF0A84FF), size: 22),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'ដាស់ Server (Server Status)',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ServerStatusPill(
+              key: ValueKey(wakeAttempt),
+              fullWidth: true,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'ដោយសារ Server ប្រើ Free Cloud វាអាចនឹង Sleep ពេលមិនប្រើប្រាស់។ ចុចប៊ូតុងខាងក្រោមដើម្បីដាស់ Server ឲ្យដំណើរការឡើងវិញ!',
+              style: TextStyle(
+                fontSize: 12.5,
+                color: Theme.of(ctx).textTheme.bodySmall?.color,
+              ),
+            ),
+            if (statusText != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                statusText!,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: succeeded
+                      ? const Color(0xFF059669)
+                      : const Color(0xFFE11D48),
+                ),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: isWaking ? null : () => Navigator.pop(ctx),
+            child: const Text('បិទ'),
+          ),
+          ElevatedButton.icon(
+            onPressed: isWaking
+                ? null
+                : () async {
+                    setDialogState(() {
+                      isWaking = true;
+                      statusText = null;
+                      wakeAttempt++;
+                    });
+                    try {
+                      await ApiClient()
+                          .checkServerConnection(ApiConstants.baseUrl);
+                      if (!ctx.mounted) return;
+                      setDialogState(() {
+                        isWaking = false;
+                        succeeded = true;
+                        statusText = 'Server ភ្ញាក់ និងដំណើរការធម្មតាហើយ!';
+                      });
+                    } catch (_) {
+                      if (!ctx.mounted) return;
+                      setDialogState(() {
+                        isWaking = false;
+                        succeeded = false;
+                        statusText =
+                            'Server កំពុងចាប់ផ្តើម... សូមរង់ចាំបន្តិចរួចសាកម្តងទៀត';
+                      });
+                    }
+                  },
+            icon: isWaking
+                ? const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : const Icon(Icons.bolt_rounded, size: 18),
+            label: Text(isWaking ? 'កំពុងដាស់...' : 'ដាស់ Server'),
+          ),
+        ],
+      ),
+    ),
+  );
+}

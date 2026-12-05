@@ -4,12 +4,11 @@ import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/constants/app_colors.dart';
-import '../../core/network/api_client.dart';
-import '../../core/storage/storage_service.dart';
 import '../../state/auth_controller.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
 import '../../widgets/liquid_glass.dart';
+import '../../widgets/server_status_pill.dart';
 import '../role_home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -174,150 +173,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _showServerConfigModal() {
-    final controller = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        var isCheckingConnection = false;
-        String? connectionMessage;
-        var connectionSucceeded = false;
-
-        return StatefulBuilder(
-          builder: (ctx, setDialogState) => AlertDialog(
-            title: const Row(
-              children: [
-                Icon(Icons.dns_outlined, color: AppColors.primary, size: 22),
-                SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'កំណត់ Server',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ],
-            ),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'បញ្ចូលអាសយដ្ឋាន Server ថ្មី:',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: controller,
-                    keyboardType: TextInputType.url,
-                    autocorrect: false,
-                    decoration: const InputDecoration(
-                      hintText: 'https://...',
-                      contentPadding:
-                          EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    ),
-                  ),
-                  if (connectionMessage != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      connectionMessage!,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: connectionSucceeded
-                            ? AppColors.success
-                            : AppColors.danger,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed:
-                    isCheckingConnection ? null : () => Navigator.pop(ctx),
-                child: const Text('បោះបង់'),
-              ),
-              TextButton(
-                onPressed: isCheckingConnection
-                    ? null
-                    : () async {
-                        setDialogState(() {
-                          isCheckingConnection = true;
-                          connectionMessage = null;
-                          connectionSucceeded = false;
-                        });
-                        try {
-                          await ApiClient()
-                              .checkServerConnection(controller.text);
-                          setDialogState(() {
-                            connectionSucceeded = true;
-                            connectionMessage = 'ភ្ជាប់ទៅ Server បានជោគជ័យ';
-                          });
-                        } catch (error) {
-                          setDialogState(() {
-                            connectionMessage = error.toString();
-                          });
-                        } finally {
-                          setDialogState(() => isCheckingConnection = false);
-                        }
-                      },
-                child: Text(
-                  isCheckingConnection ? 'កំពុងសាក...' : 'សាកល្បង',
-                ),
-              ),
-              ElevatedButton(
-                onPressed: isCheckingConnection
-                    ? null
-                    : () async {
-                        final rawUrl = controller.text.trim();
-                        if (rawUrl.isEmpty) return;
-
-                        setDialogState(() {
-                          isCheckingConnection = true;
-                          connectionMessage = null;
-                          connectionSucceeded = false;
-                        });
-
-                        try {
-                          await ApiClient().checkServerConnection(rawUrl);
-                          final newUrl = ApiConstants.normalizeBaseUrl(rawUrl);
-                          ApiConstants.setFullBaseUrl(newUrl);
-                          final storage = await StorageService.getInstance();
-                          await storage.saveServerUrl(newUrl);
-                          if (!mounted || !ctx.mounted) return;
-                          Navigator.pop(ctx);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Server URL connected: $newUrl'),
-                              backgroundColor: AppColors.success,
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
-                        } catch (error) {
-                          setDialogState(() {
-                            connectionSucceeded = false;
-                            connectionMessage = error.toString();
-                          });
-                        } finally {
-                          if (ctx.mounted) {
-                            setDialogState(
-                              () => isCheckingConnection = false,
-                            );
-                          }
-                        }
-                      },
-                child: const Text('សាក និងរក្សាទុក'),
-              ),
-            ],
-          ),
-        );
-      },
-    );
+    showWakeServerDialog(context);
   }
 
   @override

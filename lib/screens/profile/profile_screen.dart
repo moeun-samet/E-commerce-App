@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../core/constants/api_constants.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/storage/storage_service.dart';
 import '../../models/discount_card_model.dart';
@@ -10,6 +9,7 @@ import '../../state/app_settings_controller.dart';
 import '../../state/auth_controller.dart';
 import '../../state/cart_controller.dart';
 import '../../widgets/liquid_glass.dart';
+import '../../widgets/server_status_pill.dart';
 import '../auth/login_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -177,60 +177,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _showServerModal() {
-    final controller = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('កំណត់ Server',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'បញ្ចូលអាសយដ្ឋាន Server ថ្មី:',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: controller,
-              keyboardType: TextInputType.url,
-              autocorrect: false,
-              decoration: const InputDecoration(
-                hintText: 'https://...',
-                contentPadding:
-                    EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('បោះបង់'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final newUrl = controller.text.trim();
-              if (newUrl.isNotEmpty) {
-                ApiConstants.setFullBaseUrl(newUrl);
-                final storage = await StorageService.getInstance();
-                await storage.saveServerUrl(newUrl);
-                if (!mounted) return;
-                if (ctx.mounted) Navigator.pop(ctx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('បានរក្សាទុក Server រួចរាល់'),
-                    backgroundColor: AppColors.success,
-                  ),
-                );
-              }
-            },
-            child: const Text('រក្សាទុក'),
-          ),
-        ],
-      ),
-    );
+    showWakeServerDialog(context);
   }
 
   void _showLanguageSheet() {

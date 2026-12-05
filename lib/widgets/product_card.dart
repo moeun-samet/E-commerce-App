@@ -24,6 +24,7 @@ class _ProductCardState extends State<ProductCard> {
   @override
   Widget build(BuildContext context) {
     final product = widget.product;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return AnimatedScale(
       scale: _pressed ? 0.97 : 1.0,
       duration: const Duration(milliseconds: 110),
@@ -31,11 +32,13 @@ class _ProductCardState extends State<ProductCard> {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
-          boxShadow: const [
+          boxShadow: [
             BoxShadow(
-              color: Color(0x140F172A),
+              color: isDark
+                  ? const Color(0x44000000)
+                  : const Color(0x140F172A),
               blurRadius: 20,
-              offset: Offset(0, 8),
+              offset: const Offset(0, 8),
             ),
           ],
         ),
@@ -46,14 +49,21 @@ class _ProductCardState extends State<ProductCard> {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [
-                  Colors.white.withValues(alpha: 0.88),
-                  Colors.white.withValues(alpha: 0.68),
-                ],
+                colors: isDark
+                    ? [
+                        const Color(0xFF202026).withValues(alpha: 0.72),
+                        const Color(0xFF16161B).withValues(alpha: 0.54),
+                      ]
+                    : [
+                        Colors.white.withValues(alpha: 0.72),
+                        Colors.white.withValues(alpha: 0.46),
+                      ],
               ),
               borderRadius: BorderRadius.circular(24),
               border: Border.all(
-                color: Colors.white.withValues(alpha: 0.94),
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.16)
+                    : Colors.white.withValues(alpha: 0.94),
                 width: 1.3,
               ),
             ),
@@ -169,10 +179,10 @@ class _ProductCardState extends State<ProductCard> {
                   const SizedBox(height: 3),
                   Text(
                     product.name,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
+                      color: Theme.of(context).colorScheme.onSurface,
                       height: 1.2,
                     ),
                     maxLines: 1,

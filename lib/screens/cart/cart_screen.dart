@@ -7,6 +7,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/storage/storage_service.dart';
 import '../../services/order_service.dart';
+import '../../state/app_settings_controller.dart';
 import '../../state/cart_controller.dart';
 import '../../utils/khqr_generator.dart';
 import '../../widgets/custom_button.dart';
@@ -436,7 +437,10 @@ class _CartScreenState extends State<CartScreen> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: LiquidGlassAppBar(
-        title: const Text('កន្ត្រកទំនិញ (Shopping Cart)'),
+        title: Text(AppSettingsController.instance.tr(
+          'កន្ត្រកទំនិញ',
+          'Shopping Cart',
+        )),
         actions: [
           ListenableBuilder(
             listenable: CartController.instance,

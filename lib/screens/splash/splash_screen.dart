@@ -4,6 +4,7 @@ import '../../core/constants/api_constants.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/storage/storage_service.dart';
 import '../../state/animation_settings_controller.dart';
+import '../../state/app_settings_controller.dart';
 import '../../state/auth_controller.dart';
 import '../../widgets/liquid_glass.dart';
 import '../auth/login_screen.dart';
@@ -72,6 +73,7 @@ class _SplashScreenState extends State<SplashScreen>
     await Future.wait([
       AuthController.instance.initialize(),
       AnimationSettingsController.instance.initialize(),
+      AppSettingsController.instance.initialize(),
     ]);
     if (!mounted) return;
 

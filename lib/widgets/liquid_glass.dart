@@ -25,21 +25,25 @@ class LiquidGlassContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final baseTint = tintColor ?? Colors.white;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final baseTint =
+        tintColor ?? (isDark ? const Color(0xFF1E1E24) : Colors.white);
     return Container(
       margin: margin,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(borderRadius),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Color(0x180F172A),
+            color: isDark
+                ? const Color(0x55000000)
+                : const Color(0x160F172A),
             blurRadius: 24,
-            offset: Offset(0, 8),
+            offset: const Offset(0, 8),
           ),
           BoxShadow(
-            color: Color(0x0A0A84FF),
+            color: const Color(0x0A0A84FF),
             blurRadius: 12,
-            offset: Offset(0, 2),
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -56,16 +60,24 @@ class LiquidGlassContainer extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 stops: const [0.0, 0.45, 1.0],
-                colors: [
-                  baseTint.withValues(alpha: 0.86),
-                  baseTint.withValues(alpha: 0.66),
-                  baseTint.withValues(alpha: 0.54),
-                ],
+                colors: isDark && tintColor == null
+                    ? [
+                        baseTint.withValues(alpha: 0.62),
+                        baseTint.withValues(alpha: 0.42),
+                        baseTint.withValues(alpha: 0.30),
+                      ]
+                    : [
+                        baseTint.withValues(alpha: 0.64),
+                        baseTint.withValues(alpha: 0.46),
+                        baseTint.withValues(alpha: 0.34),
+                      ],
               ),
               borderRadius: BorderRadius.circular(borderRadius),
               border: Border.all(
-                color: Colors.white.withValues(alpha: 0.94),
-                width: 1.4,
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.18)
+                    : Colors.white.withValues(alpha: 0.92),
+                width: 1.3,
               ),
             ),
             child: child,
@@ -83,16 +95,25 @@ class LiquidGlassBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Color(0xFFEAF2FF),
-            Color(0xFFF6F8FC),
-            Color(0xFFFFF7EA),
-          ],
+          colors: isDark
+              ? const [
+                  Color(0xFF09090B),
+                  Color(0xFF121216),
+                  Color(0xFF0B0E14),
+                ]
+              : const [
+                  Color(0xFFEAF2FF),
+                  Color(0xFFF6F8FC),
+                  Color(0xFFFFF7EA),
+                ],
         ),
       ),
       child: Stack(
@@ -103,7 +124,8 @@ class LiquidGlassBackdrop extends StatelessWidget {
             left: -60,
             child: _AmbientOrb(
               size: 260,
-              color: const Color(0xFF0A84FF).withValues(alpha: 0.16),
+              color: const Color(0xFF0A84FF)
+                  .withValues(alpha: isDark ? 0.14 : 0.18),
             ),
           ),
           Positioned(
@@ -111,7 +133,8 @@ class LiquidGlassBackdrop extends StatelessWidget {
             right: -80,
             child: _AmbientOrb(
               size: 240,
-              color: const Color(0xFFF59E0B).withValues(alpha: 0.14),
+              color: (isDark ? const Color(0xFFA1A1AA) : const Color(0xFFF59E0B))
+                  .withValues(alpha: isDark ? 0.10 : 0.15),
             ),
           ),
           Positioned(
@@ -119,7 +142,8 @@ class LiquidGlassBackdrop extends StatelessWidget {
             left: 20,
             child: _AmbientOrb(
               size: 250,
-              color: const Color(0xFF38BDF8).withValues(alpha: 0.15),
+              color: const Color(0xFF38BDF8)
+                  .withValues(alpha: isDark ? 0.12 : 0.16),
             ),
           ),
           child,
@@ -299,6 +323,7 @@ class LiquidGlassAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return AppBar(
       title: title,
       actions: actions,
@@ -317,14 +342,21 @@ class LiquidGlassAppBar extends StatelessWidget implements PreferredSizeWidget {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [
-                  Colors.white.withValues(alpha: 0.82),
-                  Colors.white.withValues(alpha: 0.58),
-                ],
+                colors: isDark
+                    ? [
+                        const Color(0xFF18181C).withValues(alpha: 0.65),
+                        const Color(0xFF18181C).withValues(alpha: 0.42),
+                      ]
+                    : [
+                        Colors.white.withValues(alpha: 0.66),
+                        Colors.white.withValues(alpha: 0.40),
+                      ],
               ),
               border: Border(
                 bottom: BorderSide(
-                  color: Colors.white.withValues(alpha: 0.94),
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.14)
+                      : Colors.white.withValues(alpha: 0.90),
                   width: 1.2,
                 ),
               ),
@@ -381,6 +413,7 @@ class _LiquidGlassShaderBarState extends State<LiquidGlassShaderBar> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     ImageFilter filter;
     if (ImageFilter.isShaderFilterSupported && _program != null) {
       final shader = _program!.fragmentShader();
@@ -400,13 +433,15 @@ class _LiquidGlassShaderBarState extends State<LiquidGlassShaderBar> {
       height: widget.height,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(widget.borderRadius),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Color(0x1D0F172A),
+            color: isDark
+                ? const Color(0x66000000)
+                : const Color(0x1D0F172A),
             blurRadius: 26,
-            offset: Offset(0, 10),
+            offset: const Offset(0, 10),
           ),
-          BoxShadow(
+          const BoxShadow(
             color: Color(0x0D0A84FF),
             blurRadius: 12,
             offset: Offset(0, 2),
@@ -423,14 +458,21 @@ class _LiquidGlassShaderBarState extends State<LiquidGlassShaderBar> {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [
-                  Colors.white.withValues(alpha: 0.42),
-                  Colors.white.withValues(alpha: 0.22),
-                ],
+                colors: isDark
+                    ? [
+                        const Color(0xFF1E1E24).withValues(alpha: 0.42),
+                        const Color(0xFF141418).withValues(alpha: 0.24),
+                      ]
+                    : [
+                        Colors.white.withValues(alpha: 0.28),
+                        Colors.white.withValues(alpha: 0.14),
+                      ],
               ),
               borderRadius: BorderRadius.circular(widget.borderRadius),
               border: Border.all(
-                color: Colors.white.withValues(alpha: 0.90),
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.20)
+                    : Colors.white.withValues(alpha: 0.90),
                 width: 1.3,
               ),
             ),

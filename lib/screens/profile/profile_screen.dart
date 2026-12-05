@@ -3,6 +3,7 @@ import '../../core/constants/api_constants.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/storage/storage_service.dart';
 import '../../state/animation_settings_controller.dart';
+import '../../state/app_settings_controller.dart';
 import '../../state/auth_controller.dart';
 import '../../state/cart_controller.dart';
 import '../../widgets/liquid_glass.dart';
@@ -211,6 +212,78 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: const Text('រក្សាទុក'),
           ),
         ],
+      ),
+    );
+  }
+
+  void _showLanguageSheet() {
+    final settings = AppSettingsController.instance;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        child: LiquidGlassContainer(
+          borderRadius: 28,
+          blurSigma: 24,
+          padding: const EdgeInsets.all(20),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 14),
+                    decoration: BoxDecoration(
+                      color: AppColors.textMuted.withValues(alpha: 0.4),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
+                Text(
+                  settings.tr('ជ្រើសរើសភាសា', 'Select Language'),
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                ListTile(
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16)),
+                  leading: const Text('🇰🇭', style: TextStyle(fontSize: 22)),
+                  title: const Text('ភាសាខ្មែរ (Khmer)',
+                      style: TextStyle(fontWeight: FontWeight.w700)),
+                  trailing: settings.isKhmer
+                      ? const Icon(Icons.check_circle, color: AppColors.primary)
+                      : null,
+                  onTap: () {
+                    settings.setLocaleCode('km');
+                    Navigator.pop(ctx);
+                  },
+                ),
+                ListTile(
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16)),
+                  leading: const Text('🇺🇸', style: TextStyle(fontSize: 22)),
+                  title: const Text('English',
+                      style: TextStyle(fontWeight: FontWeight.w700)),
+                  trailing: settings.isEnglish
+                      ? const Icon(Icons.check_circle, color: AppColors.primary)
+                      : null,
+                  onTap: () {
+                    settings.setLocaleCode('en');
+                    Navigator.pop(ctx);
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -479,24 +552,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final user = AuthController.instance.currentUser;
-    final displayPhone = (user?.phone != null && user!.phone!.trim().isNotEmpty)
-        ? user.phone!
-        : (_savedPhone ?? 'មិនទាន់កំណត់');
+    return ListenableBuilder(
+      listenable: AppSettingsController.instance,
+      builder: (context, _) {
+        final settings = AppSettingsController.instance;
+        final tr = settings.tr;
+        final user = AuthController.instance.currentUser;
+        final displayPhone =
+            (user?.phone != null && user!.phone!.trim().isNotEmpty)
+                ? user.phone!
+                : (_savedPhone ?? tr('មិនទាន់កំណត់', 'Not set'));
 
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      appBar: LiquidGlassAppBar(
-        title: const Text('គណនីរបស់ខ្ញុំ'),
-        actions: [
-          IconButton(
-            tooltip: 'កំណត់ការតភ្ជាប់',
-            icon: const Icon(Icons.tune_rounded,
-                color: AppColors.textSecondary, size: 22),
-            onPressed: _showServerModal,
+        return Scaffold(
+          backgroundColor: Colors.transparent,
+          appBar: LiquidGlassAppBar(
+            title: Text(tr('គណនីរបស់ខ្ញុំ', 'My Profile')),
+            actions: [
+              IconButton(
+                tooltip: tr('កំណត់ការតភ្ជាប់', 'Server Settings'),
+                icon: const Icon(Icons.tune_rounded,
+                    color: AppColors.textSecondary, size: 22),
+                onPressed: _showServerModal,
+              ),
+            ],
           ),
-        ],
-      ),
       body: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
           16,
@@ -714,7 +793,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     builder: (context, _) {
                       return _ProfileTile(
                         icon: Icons.speed_rounded,
-                        title: 'ល្បឿនចលនាកម្មវិធី',
+                        title: tr('ល្បឿនចលនាកម្មវិធី', 'Animation Speed'),
                         subtitle:
                             AnimationSettingsController.instance.speedLabelKhmer,
                         onTap: _showAnimationSpeedSheet,
@@ -726,10 +805,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       height: 1,
                       indent: 56,
                       color: AppColors.border.withValues(alpha: 0.5)),
-                  const _ProfileTile(
+                  _ProfileTile(
+                    icon: settings.isDarkMode
+                        ? Icons.dark_mode_rounded
+                        : Icons.light_mode_rounded,
+                    title: tr('រូបរាងកម្មវិធី (Theme)', 'Appearance'),
+                    subtitle: settings.isDarkMode
+                        ? tr('ងងឹត (Dark Mode)', 'Dark Mode')
+                        : tr('ភ្លឺ (Light Mode)', 'Light Mode'),
+                    trailingWidget: Switch.adaptive(
+                      value: settings.isDarkMode,
+                      activeTrackColor: AppColors.primary,
+                      onChanged: (dark) => settings.setThemeMode(
+                        dark ? ThemeMode.dark : ThemeMode.light,
+                      ),
+                    ),
+                    onTap: () => settings.setThemeMode(
+                      settings.isDarkMode ? ThemeMode.light : ThemeMode.dark,
+                    ),
+                  ),
+                  Divider(
+                      height: 1,
+                      indent: 56,
+                      color: AppColors.border.withValues(alpha: 0.5)),
+                  _ProfileTile(
                     icon: Icons.language_rounded,
-                    title: 'ភាសា (Language)',
-                    subtitle: 'ភាសាខ្មែរ',
+                    title: tr('ភាសា (Language)', 'Language'),
+                    subtitle: settings.isEnglish ? 'English' : 'ភាសាខ្មែរ',
+                    onTap: _showLanguageSheet,
+                    showChevron: true,
                   ),
                   Divider(
                       height: 1,
@@ -767,17 +871,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: InkWell(
                   borderRadius: BorderRadius.circular(20),
                   onTap: _handleLogout,
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 15),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 15),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.logout_rounded,
+                        const Icon(Icons.logout_rounded,
                             color: AppColors.danger, size: 20),
-                        SizedBox(width: 8),
+                        const SizedBox(width: 8),
                         Text(
-                          'ចាកចេញពីគណនី',
-                          style: TextStyle(
+                          tr('ចាកចេញពីគណនី', 'Sign Out'),
+                          style: const TextStyle(
                             color: AppColors.danger,
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
@@ -792,6 +896,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ],
         ),
       ),
+    );
+      },
     );
   }
 }
@@ -851,6 +957,7 @@ class _ProfileTile extends StatelessWidget {
   final String subtitle;
   final VoidCallback? onTap;
   final bool showChevron;
+  final Widget? trailingWidget;
 
   const _ProfileTile({
     required this.icon,
@@ -858,42 +965,47 @@ class _ProfileTile extends StatelessWidget {
     required this.subtitle,
     this.onTap,
     this.showChevron = false,
+    this.trailingWidget,
   });
 
   @override
   Widget build(BuildContext context) {
+    final onSurface = Theme.of(context).colorScheme.onSurface;
+    final subColor = Theme.of(context).textTheme.bodySmall?.color ??
+        AppColors.textSecondary;
     return ListTile(
       onTap: onTap,
       leading: Container(
         width: 38,
         height: 38,
         decoration: BoxDecoration(
-          color: AppColors.primary.withValues(alpha: 0.08),
+          color: AppColors.primary.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Icon(icon, color: AppColors.primary, size: 20),
       ),
       title: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w600,
-          color: AppColors.textPrimary,
+          color: onSurface,
         ),
       ),
       subtitle: Text(
         subtitle,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 12,
-          color: AppColors.textSecondary,
+          color: subColor,
         ),
       ),
-      trailing: showChevron
-          ? const Icon(Icons.chevron_right_rounded,
-              size: 20, color: AppColors.textMuted)
-          : null,
+      trailing: trailingWidget ??
+          (showChevron
+              ? const Icon(Icons.chevron_right_rounded,
+                  size: 20, color: AppColors.textMuted)
+              : null),
     );
   }
 }

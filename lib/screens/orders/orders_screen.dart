@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../models/order_model.dart';
 import '../../services/order_service.dart';
+import '../../state/app_settings_controller.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/liquid_glass.dart';
 import '../../widgets/status_badge.dart';
@@ -42,7 +43,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: LiquidGlassAppBar(
-        title: const Text('ប្រវត្តិការកុម្ម៉ង់ (Order History)'),
+        title: Text(AppSettingsController.instance.tr(
+          'ប្រវត្តិការកុម្ម៉ង់',
+          'Order History',
+        )),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh, color: AppColors.textSecondary),

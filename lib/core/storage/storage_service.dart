@@ -26,6 +26,8 @@ class StorageService {
   static const String keyDeliveryLatitude = 'omni_delivery_latitude';
   static const String keyDeliveryLongitude = 'omni_delivery_longitude';
   static const String keyAnimationSpeed = 'omni_animation_speed';
+  static const String keyLocaleCode = 'omni_locale_code';
+  static const String keyThemeMode = 'omni_theme_mode';
 
   // Token Management
   Future<bool> saveToken(String token) async {
@@ -151,6 +153,24 @@ class StorageService {
 
   double? getAnimationSpeed() {
     return _prefs?.getDouble(keyAnimationSpeed);
+  }
+
+  // Language ('km' | 'en')
+  Future<bool> saveLocaleCode(String code) async {
+    return await _prefs?.setString(keyLocaleCode, code) ?? false;
+  }
+
+  String? getLocaleCode() {
+    return _prefs?.getString(keyLocaleCode);
+  }
+
+  // Theme Mode ('light' | 'dark')
+  Future<bool> saveThemeMode(String mode) async {
+    return await _prefs?.setString(keyThemeMode, mode) ?? false;
+  }
+
+  String? getThemeMode() {
+    return _prefs?.getString(keyThemeMode);
   }
 
   // Full Logout

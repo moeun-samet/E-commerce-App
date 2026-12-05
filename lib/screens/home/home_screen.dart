@@ -138,43 +138,58 @@ class _HomeScreenState extends State<HomeScreen> {
                     });
                   }
 
-                  return LiquidGlassShaderBar(
+                  return SizedBox(
                     height: barHeight,
-                    borderRadius: 36,
-                    pillRect: pillRect,
-                    isDragging: _isDraggingNav || _isPressingNav,
-                    child: Listener(
-                      onPointerDown: (_) =>
-                          setState(() => _isPressingNav = true),
-                      onPointerUp: (_) =>
-                          setState(() => _isPressingNav = false),
-                      onPointerCancel: (_) =>
-                          setState(() => _isPressingNav = false),
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.translucent,
-                        onHorizontalDragStart: (d) =>
-                            updateDrag(d.localPosition.dx),
-                        onHorizontalDragUpdate: (d) =>
-                            updateDrag(d.localPosition.dx),
-                        onHorizontalDragEnd: (_) => endDrag(),
-                        onHorizontalDragCancel: endDrag,
-                        child: Stack(
-                          children: [
-                            AnimatedPositioned(
-                              duration: _isDraggingNav
-                                  ? Duration.zero
-                                  : const Duration(milliseconds: 280),
-                              curve: Curves.easeOutCubic,
-                              left: (activePos * slotWidth) + 2,
-                              top: 0,
-                              bottom: 0,
-                              width: slotWidth - 4,
-                              child: AnimatedScale(
-                                scale: (_isDraggingNav || _isPressingNav)
-                                    ? 1.04
-                                    : 1.0,
-                                duration: const Duration(milliseconds: 160),
-                                curve: Curves.easeOutCubic,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        LiquidGlassShaderBar(
+                          height: barHeight,
+                          borderRadius: 36,
+                          pillRect: pillRect,
+                          isDragging: _isDraggingNav || _isPressingNav,
+                          child: const SizedBox.expand(),
+                        ),
+                        Positioned.fill(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 5,
+                            ),
+                            child: Listener(
+                              onPointerDown: (_) =>
+                                  setState(() => _isPressingNav = true),
+                              onPointerUp: (_) =>
+                                  setState(() => _isPressingNav = false),
+                              onPointerCancel: (_) =>
+                                  setState(() => _isPressingNav = false),
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.translucent,
+                                onHorizontalDragStart: (d) =>
+                                    updateDrag(d.localPosition.dx),
+                                onHorizontalDragUpdate: (d) =>
+                                    updateDrag(d.localPosition.dx),
+                                onHorizontalDragEnd: (_) => endDrag(),
+                                onHorizontalDragCancel: endDrag,
+                                child: Stack(
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    AnimatedPositioned(
+                                      duration: _isDraggingNav
+                                          ? Duration.zero
+                                          : const Duration(milliseconds: 280),
+                                      curve: Curves.easeOutCubic,
+                                      left: (activePos * slotWidth) + 2,
+                                      top: 0,
+                                      bottom: 0,
+                                      width: slotWidth - 4,
+                                      child: AnimatedScale(
+                                        scale: (_isDraggingNav || _isPressingNav)
+                                            ? 1.24
+                                            : 1.0,
+                                        duration:
+                                            const Duration(milliseconds: 190),
+                                        curve: Curves.easeOutBack,
                                 child: Container(
                                   decoration: BoxDecoration(
                                     color: (Theme.of(context).brightness ==
@@ -305,6 +320,10 @@ class _HomeScreenState extends State<HomeScreen> {
                           ],
                         ),
                       ),
+                    ),
+                  ),
+                        ),
+                      ],
                     ),
                   );
                 },

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -116,12 +117,15 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isGoogleLoading = true);
     try {
       final googleSignIn = GoogleSignIn(
-        serverClientId: ApiConstants.googleClientId,
+        clientId: kIsWeb ? ApiConstants.googleClientId : null,
+        serverClientId: kIsWeb ? null : ApiConstants.googleClientId,
         scopes: const ['email', 'profile'],
       );
-      try {
-        await googleSignIn.signOut();
-      } catch (_) {}
+      if (!kIsWeb) {
+        try {
+          await googleSignIn.signOut();
+        } catch (_) {}
+      }
 
       final account = await googleSignIn.signIn();
       if (account == null) {
@@ -130,12 +134,14 @@ class _LoginScreenState extends State<LoginScreen> {
       }
 
       final auth = await account.authentication;
-      final idToken = auth.idToken;
-      if (idToken == null || idToken.isEmpty) {
-        throw Exception('មិនអាចទទួលបាន Google ID Token បានទេ។');
+      final token = (auth.idToken != null && auth.idToken!.isNotEmpty)
+          ? auth.idToken
+          : auth.accessToken;
+      if (token == null || token.isEmpty) {
+        throw Exception('មិនអាចទទួលបាន Google Token បានទេ។');
       }
 
-      final success = await AuthController.instance.loginWithGoogle(idToken);
+      final success = await AuthController.instance.loginWithGoogle(token);
       if (!mounted) return;
       setState(() => _isGoogleLoading = false);
 

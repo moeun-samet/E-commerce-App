@@ -20,6 +20,10 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   final DiscountCardService _discountCardService = DiscountCardService();
+  final PageController _cardPageController = PageController(
+    viewportFraction: 0.90,
+  );
+  int _activeCardIndex = 0;
   String? _savedAddress;
   String? _savedPhone;
   List<DiscountCardModel> _discountCards = const [];
@@ -30,6 +34,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.initState();
     _loadSavedInfo();
     _loadDiscountCards();
+  }
+
+  @override
+  void dispose() {
+    _cardPageController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadDiscountCards() async {
@@ -759,32 +769,65 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                   )
-                : SizedBox(
-                    height: 186,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: _discountCards.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 12),
-                      itemBuilder: (context, index) {
-                        final card = _discountCards[index];
-                        return _WalletDiscountCard(
-                          card: card,
-                          ownerName: user?.displayName ?? 'អតិថិជន',
-                          onCopyCode: () {
-                            Clipboard.setData(ClipboardData(text: card.code));
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  'បានចម្លងលេខសម្ងាត់កាត "${card.code}"',
-                                ),
-                                behavior: SnackBarBehavior.floating,
-                                duration: const Duration(seconds: 2),
+                : Column(
+                    children: [
+                      SizedBox(
+                        height: 184,
+                        child: PageView.builder(
+                          controller: _cardPageController,
+                          padEnds: false,
+                          itemCount: _discountCards.length,
+                          onPageChanged: (index) {
+                            setState(() => _activeCardIndex = index);
+                          },
+                          itemBuilder: (context, index) {
+                            final card = _discountCards[index];
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 12),
+                              child: _WalletDiscountCard(
+                                card: card,
+                                ownerName: user?.displayName ?? 'អតិថិជន',
+                                onCopyCode: () {
+                                  Clipboard.setData(
+                                    ClipboardData(text: card.code),
+                                  );
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'បានចម្លងលេខសម្ងាត់កាត "${card.code}"',
+                                      ),
+                                      behavior: SnackBarBehavior.floating,
+                                      duration: const Duration(seconds: 2),
+                                    ),
+                                  );
+                                },
                               ),
                             );
                           },
-                        );
-                      },
-                    ),
+                        ),
+                      ),
+                      if (_discountCards.length > 1) ...[
+                        const SizedBox(height: 10),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: List.generate(_discountCards.length, (i) {
+                            final active = i == _activeCardIndex;
+                            return AnimatedContainer(
+                              duration: const Duration(milliseconds: 220),
+                              margin: const EdgeInsets.symmetric(horizontal: 3),
+                              height: 7,
+                              width: active ? 22 : 7,
+                              decoration: BoxDecoration(
+                                color: active
+                                    ? const Color(0xFF1E3A5F)
+                                    : Colors.grey.withValues(alpha: 0.35),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                            );
+                          }),
+                        ),
+                      ],
+                    ],
                   ),
             const SizedBox(height: 18),
 
@@ -878,80 +921,69 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             const SizedBox(height: 22),
 
-            // Sign Out Pill Button
-            Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(22),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: Theme.of(context).brightness == Brightness.dark
-                      ? [
-                          const Color(0xFFEF4444).withValues(alpha: 0.22),
-                          const Color(0xFFDC2626).withValues(alpha: 0.12),
-                        ]
-                      : [
-                          const Color(0xFFEF4444).withValues(alpha: 0.12),
-                          const Color(0xFFDC2626).withValues(alpha: 0.06),
-                        ],
-                ),
-                border: Border.all(
-                  color: const Color(0xFFEF4444).withValues(
-                    alpha: Theme.of(context).brightness == Brightness.dark
-                        ? 0.42
-                        : 0.30,
+            // Compact Sign Out Pill Button
+            Center(
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(999),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: Theme.of(context).brightness == Brightness.dark
+                        ? [
+                            const Color(0xFFEF4444).withValues(alpha: 0.22),
+                            const Color(0xFFDC2626).withValues(alpha: 0.12),
+                          ]
+                        : [
+                            const Color(0xFFEF4444).withValues(alpha: 0.12),
+                            const Color(0xFFDC2626).withValues(alpha: 0.06),
+                          ],
                   ),
-                  width: 1.2,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFFEF4444).withValues(alpha: 0.12),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
-              child: Material(
-                color: Colors.transparent,
-                borderRadius: BorderRadius.circular(22),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(22),
-                  onTap: _handleLogout,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 14,
+                  border: Border.all(
+                    color: const Color(0xFFEF4444).withValues(
+                      alpha: Theme.of(context).brightness == Brightness.dark
+                          ? 0.42
+                          : 0.30,
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 30,
-                          height: 30,
-                          decoration: const BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Color(0xFFEF4444),
-                          ),
-                          child: const Icon(
+                    width: 1.1,
+                  ),
+                ),
+                child: Material(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(999),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(999),
+                    onTap: _handleLogout,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
                             Icons.logout_rounded,
-                            color: Colors.white,
-                            size: 16,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          tr('ចាកចេញពីគណនី', 'Sign Out'),
-                          style: TextStyle(
                             color: Theme.of(context).brightness ==
                                     Brightness.dark
                                 ? const Color(0xFFFCA5A5)
                                 : const Color(0xFFDC2626),
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.1,
+                            size: 17,
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 8),
+                          Text(
+                            tr('ចាកចេញពីគណនី', 'Sign Out'),
+                            style: TextStyle(
+                              color: Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? const Color(0xFFFCA5A5)
+                                  : const Color(0xFFDC2626),
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

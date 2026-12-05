@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/storage/storage_service.dart';
 import '../../models/discount_card_model.dart';
+import '../../services/delivery_alert_service.dart';
 import '../../services/discount_card_service.dart';
 import '../../state/animation_settings_controller.dart';
 import '../../state/app_settings_controller.dart';
@@ -178,6 +179,167 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _showServerModal() {
     showWakeServerDialog(context);
+  }
+
+  void _showDeliverySoundSheet() {
+    final settings = AppSettingsController.instance;
+    const soundOptions = [
+      ('chime', Icons.music_note_rounded),
+      ('bell', Icons.notifications_active_rounded),
+      ('ringtone', Icons.phone_android_rounded),
+      ('alert', Icons.campaign_rounded),
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        child: LiquidGlassContainer(
+          borderRadius: 28,
+          blurSigma: 24,
+          padding: const EdgeInsets.all(20),
+          child: SafeArea(
+            top: false,
+            child: ListenableBuilder(
+              listenable: settings,
+              builder: (context, _) {
+                final volumePct = (settings.deliverySoundVolume * 100).round();
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        margin: const EdgeInsets.only(bottom: 14),
+                        decoration: BoxDecoration(
+                          color: AppColors.textMuted.withValues(alpha: 0.4),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          settings.tr(
+                            'សំឡេងជូនដំណឹងដឹកជញ្ជូន',
+                            'Delivery Alert Sound',
+                          ),
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Text(
+                            volumePct == 0
+                                ? settings.tr('បិទសំឡេង', 'Muted')
+                                : '$volumePct%',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Icon(
+                          volumePct == 0
+                              ? Icons.volume_off_rounded
+                              : volumePct < 50
+                                  ? Icons.volume_down_rounded
+                                  : Icons.volume_up_rounded,
+                          color: AppColors.primary,
+                          size: 22,
+                        ),
+                        Expanded(
+                          child: Slider(
+                            value: settings.deliverySoundVolume,
+                            min: 0.0,
+                            max: 1.0,
+                            divisions: 10,
+                            activeColor: AppColors.primary,
+                            onChanged: (v) =>
+                                settings.setDeliverySoundVolume(v),
+                            onChangeEnd: (_) =>
+                                DeliveryAlertService.playDeliveredAlert(),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    ...soundOptions.map((opt) {
+                      final type = opt.$1;
+                      final icon = opt.$2;
+                      final selected = settings.deliverySoundType == type;
+                      return ListTile(
+                        dense: true,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        leading: Icon(
+                          icon,
+                          color: selected
+                              ? AppColors.primary
+                              : AppColors.textSecondaryOf(context),
+                        ),
+                        title: Text(
+                          settings.deliverySoundLabel(type),
+                          style: TextStyle(
+                            fontWeight:
+                                selected ? FontWeight.w700 : FontWeight.w500,
+                            color: selected
+                                ? AppColors.primary
+                                : AppColors.textPrimaryOf(context),
+                          ),
+                        ),
+                        trailing: selected
+                            ? const Icon(
+                                Icons.check_circle_rounded,
+                                color: AppColors.primary,
+                              )
+                            : null,
+                        onTap: () async {
+                          await settings.setDeliverySoundType(type);
+                          await DeliveryAlertService.playDeliveredAlert(
+                            soundTypeOverride: type,
+                          );
+                        },
+                      );
+                    }),
+                    const SizedBox(height: 10),
+                    ElevatedButton.icon(
+                      onPressed: () =>
+                          DeliveryAlertService.playDeliveredAlert(),
+                      icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                      label: Text(
+                        settings.tr('សាកស្តាប់សំឡេង', 'Test Sound'),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   void _showLanguageSheet() {
@@ -920,6 +1082,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     title: tr('ភាសា (Language)', 'Language'),
                     subtitle: settings.isEnglish ? 'English' : 'ភាសាខ្មែរ',
                     onTap: _showLanguageSheet,
+                    showChevron: true,
+                  ),
+                  Divider(
+                      height: 1,
+                      indent: 56,
+                      color: AppColors.border.withValues(alpha: 0.5)),
+                  _ProfileTile(
+                    icon: Icons.notifications_active_outlined,
+                    title: tr('សំឡេងជូនដំណឹង', 'Delivery Sound'),
+                    subtitle:
+                        '${settings.deliverySoundLabel(settings.deliverySoundType)} • ${(settings.deliverySoundVolume * 100).round()}%',
+                    onTap: _showDeliverySoundSheet,
                     showChevron: true,
                   ),
                   Divider(

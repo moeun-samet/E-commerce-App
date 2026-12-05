@@ -28,6 +28,8 @@ class StorageService {
   static const String keyAnimationSpeed = 'omni_animation_speed';
   static const String keyLocaleCode = 'omni_locale_code';
   static const String keyThemeMode = 'omni_theme_mode';
+  static const String keyDeliverySoundType = 'omni_delivery_sound_type';
+  static const String keyDeliverySoundVolume = 'omni_delivery_sound_volume';
 
   // Token Management
   Future<bool> saveToken(String token) async {
@@ -171,6 +173,23 @@ class StorageService {
 
   String? getThemeMode() {
     return _prefs?.getString(keyThemeMode);
+  }
+
+  // Delivery Notification Sound & Volume
+  Future<bool> saveDeliverySoundType(String soundType) async {
+    return await _prefs?.setString(keyDeliverySoundType, soundType) ?? false;
+  }
+
+  String? getDeliverySoundType() {
+    return _prefs?.getString(keyDeliverySoundType);
+  }
+
+  Future<bool> saveDeliverySoundVolume(double volume) async {
+    return await _prefs?.setDouble(keyDeliverySoundVolume, volume) ?? false;
+  }
+
+  double? getDeliverySoundVolume() {
+    return _prefs?.getDouble(keyDeliverySoundVolume);
   }
 
   // Full Logout

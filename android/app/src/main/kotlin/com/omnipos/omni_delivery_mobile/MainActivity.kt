@@ -4,6 +4,7 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.RingtoneManager
 import android.media.ToneGenerator
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import io.flutter.embedding.android.FlutterActivity
@@ -17,26 +18,43 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 if (call.method == "playDeliveredSound") {
                     try {
-                        // Play crisp media-stream chime (audible even if notification volume is low)
-                        val toneGen = ToneGenerator(AudioManager.STREAM_MUSIC, 100)
-                        toneGen.startTone(ToneGenerator.TONE_PROP_BEEP2, 420)
-                        Handler(Looper.getMainLooper()).postDelayed({
-                            try {
-                                toneGen.release()
-                            } catch (_: Exception) {}
-                        }, 600)
+                        val soundType = call.argument<String>("soundType") ?: "chime"
+                        val volumeFraction = (call.argument<Double>("volume") ?: 0.85).coerceIn(0.0, 1.0)
+                        val toneVolume = (volumeFraction * 100).toInt().coerceIn(0, 100)
 
-                        // Also play system notification ringtone if available
-                        val notificationUri =
-                            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-                                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-                        if (notificationUri != null) {
-                            val ringtone = RingtoneManager.getRingtone(applicationContext, notificationUri)
-                            ringtone?.audioAttributes = AudioAttributes.Builder()
-                                .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
-                                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                                .build()
-                            ringtone?.play()
+                        if (toneVolume == 0) {
+                            result.success(true)
+                            return@setMethodCallHandler
+                        }
+
+                        if (soundType == "ringtone") {
+                            val notificationUri =
+                                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+                                    ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                            if (notificationUri != null) {
+                                val ringtone = RingtoneManager.getRingtone(applicationContext, notificationUri)
+                                ringtone?.audioAttributes = AudioAttributes.Builder()
+                                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                    .build()
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                                    ringtone?.volume = volumeFraction.toFloat()
+                                }
+                                ringtone?.play()
+                            }
+                        } else {
+                            val (toneId, durationMs) = when (soundType) {
+                                "bell" -> Pair(ToneGenerator.TONE_PROP_ACK, 380)
+                                "alert" -> Pair(ToneGenerator.TONE_SUP_CONFIRM, 520)
+                                else -> Pair(ToneGenerator.TONE_PROP_BEEP2, 420)
+                            }
+                            val toneGen = ToneGenerator(AudioManager.STREAM_MUSIC, toneVolume)
+                            toneGen.startTone(toneId, durationMs)
+                            Handler(Looper.getMainLooper()).postDelayed({
+                                try {
+                                    toneGen.release()
+                                } catch (_: Exception) {}
+                            }, durationMs.toLong() + 200L)
                         }
                         result.success(true)
                     } catch (e: Exception) {

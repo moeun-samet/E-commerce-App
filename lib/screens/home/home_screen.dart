@@ -698,11 +698,14 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
 
   @override
   Widget build(BuildContext context) {
-    final user = AuthController.instance.currentUser;
-    final tr = AppSettingsController.instance.tr;
-    final onSurface = Theme.of(context).colorScheme.onSurface;
+    return ListenableBuilder(
+      listenable: AppSettingsController.instance,
+      builder: (context, _) {
+        final user = AuthController.instance.currentUser;
+        final tr = AppSettingsController.instance.tr;
+        final onSurface = Theme.of(context).colorScheme.onSurface;
 
-    return Scaffold(
+        return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: LiquidGlassAppBar(
         title: Row(
@@ -791,7 +794,10 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
                       focusedBorder: InputBorder.none,
-                      hintText: 'ស្វែងរកមុខម្ហូប ភេសជ្ជៈ ឬទំនិញ...',
+                      hintText: tr(
+                        'ស្វែងរកមុខម្ហូប ភេសជ្ជៈ ឬទំនិញ...',
+                        'Search food, drinks, or items...',
+                      ),
                       prefixIcon: const Icon(Icons.search,
                           color: AppColors.textSecondary),
                       suffixIcon: _searchController.text.isNotEmpty
@@ -1008,6 +1014,8 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
           ],
         ),
       ),
+    );
+      },
     );
   }
 }

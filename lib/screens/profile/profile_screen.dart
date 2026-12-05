@@ -628,15 +628,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 color: AppColors.primary.withValues(alpha: 0.10),
                                 borderRadius: BorderRadius.circular(20),
                               ),
-                              child: const Row(
+                              child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.verified_rounded,
+                                  const Icon(Icons.verified_rounded,
                                       size: 13, color: AppColors.primary),
-                                  SizedBox(width: 4),
+                                  const SizedBox(width: 4),
                                   Text(
-                                    'សមាជិក Multi Shop',
-                                    style: TextStyle(
+                                    tr('សមាជិក Multi Shop', 'Multi Shop Member'),
+                                    style: const TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,
                                       color: AppColors.primary,
@@ -662,20 +662,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       return Row(
                         children: [
                           _ProfileStat(
-                            label: 'កន្ត្រកទំនិញ',
-                            value: '${CartController.instance.totalItemCount} មុខ',
+                            label: tr('កន្ត្រកទំនិញ', 'Cart'),
+                            value: tr(
+                              '${CartController.instance.totalItemCount} មុខ',
+                              '${CartController.instance.totalItemCount} items',
+                            ),
                           ),
                           _StatDivider(),
                           _ProfileStat(
-                            label: 'ទីតាំងដឹក',
+                            label: tr('ទីតាំងដឹក', 'Address'),
                             value: _savedAddress != null
-                                ? 'បានកំណត់'
-                                : 'មិនទាន់មាន',
+                                ? tr('បានកំណត់', 'Set')
+                                : tr('មិនទាន់មាន', 'Not set'),
                           ),
                           _StatDivider(),
-                          const _ProfileStat(
-                            label: 'ស្ថានភាព',
-                            value: 'សកម្ម',
+                          _ProfileStat(
+                            label: tr('ស្ថានភាព', 'Status'),
+                            value: tr('សកម្ម', 'Active'),
                             valueColor: AppColors.success,
                           ),
                         ],
@@ -688,11 +691,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 18),
 
             // Section 1: Personal & Delivery Info
-            const Padding(
-              padding: EdgeInsets.only(left: 6, bottom: 8),
+            Padding(
+              padding: const EdgeInsets.only(left: 6, bottom: 8),
               child: Text(
-                'ព័ត៌មានផ្ទាល់ខ្លួន និងការដឹកជញ្ជូន',
-                style: TextStyle(
+                tr(
+                  'ព័ត៌មានផ្ទាល់ខ្លួន និងការដឹកជញ្ជូន',
+                  'Personal & Delivery Info',
+                ),
+                style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textSecondary,
@@ -707,8 +713,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 children: [
                   _ProfileTile(
                     icon: Icons.person_outline_rounded,
-                    title: 'ឈ្មោះគណនី',
-                    subtitle: user?.displayName ?? 'អតិថិជន',
+                    title: tr('ឈ្មោះគណនី', 'Account Name'),
+                    subtitle: user?.displayName ?? tr('អតិថិជន', 'Customer'),
                   ),
                   Divider(
                       height: 1,
@@ -716,7 +722,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       color: AppColors.border.withValues(alpha: 0.5)),
                   _ProfileTile(
                     icon: Icons.phone_outlined,
-                    title: 'លេខទូរស័ព្ទ',
+                    title: tr('លេខទូរស័ព្ទ', 'Phone Number'),
                     subtitle: displayPhone,
                     onTap: _showEditDeliveryDialog,
                     showChevron: true,
@@ -727,8 +733,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       color: AppColors.border.withValues(alpha: 0.5)),
                   _ProfileTile(
                     icon: Icons.location_on_outlined,
-                    title: 'អាសយដ្ឋានដឹកជញ្ជូន',
-                    subtitle: _savedAddress ?? 'ចុចដើម្បីបន្ថែមអាសយដ្ឋាន',
+                    title: tr('អាសយដ្ឋានដឹកជញ្ជូន', 'Delivery Address'),
+                    subtitle: _savedAddress ??
+                        tr(
+                          'ចុចដើម្បីបន្ថែមអាសយដ្ឋាន',
+                          'Tap to add delivery address',
+                        ),
                     onTap: _showEditDeliveryDialog,
                     showChevron: true,
                   ),
@@ -848,11 +858,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 18),
 
             // Section 2: Preferences & Support
-            const Padding(
-              padding: EdgeInsets.only(left: 6, bottom: 8),
+            Padding(
+              padding: const EdgeInsets.only(left: 6, bottom: 8),
               child: Text(
-                'ការកំណត់ និងជំនួយ',
-                style: TextStyle(
+                tr('ការកំណត់ និងជំនួយ', 'Preferences & Support'),
+                style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textSecondary,
@@ -918,8 +928,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       color: AppColors.border.withValues(alpha: 0.5)),
                   _ProfileTile(
                     icon: Icons.help_outline_rounded,
-                    title: 'មជ្ឈមណ្ឌលជំនួយ',
-                    subtitle: 'ទំនាក់ទំនងសេវាបម្រើអតិថិជន',
+                    title: tr('មជ្ឈមណ្ឌលជំនួយ', 'Help Center'),
+                    subtitle: tr(
+                      'ទំនាក់ទំនងសេវាបម្រើអតិថិជន',
+                      'Contact customer support',
+                    ),
                     onTap: _showHelpDialog,
                     showChevron: true,
                   ),
@@ -927,10 +940,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       height: 1,
                       indent: 56,
                       color: AppColors.border.withValues(alpha: 0.5)),
-                  const _ProfileTile(
+                  _ProfileTile(
                     icon: Icons.info_outline_rounded,
-                    title: 'អំពី Multi Shop',
-                    subtitle: 'កំណែ v2.5',
+                    title: tr('អំពី Multi Shop', 'About Multi Shop'),
+                    subtitle: tr('កំណែ v2.5', 'Version v2.5'),
                   ),
                 ],
               ),
@@ -1296,7 +1309,10 @@ class _WalletDiscountCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          '$ownerName • ប្រើបានតែគណនីនេះ',
+                          AppSettingsController.instance.tr(
+                            '$ownerName • ប្រើបានតែគណនីនេះ',
+                            '$ownerName • Account only',
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -1309,8 +1325,14 @@ class _WalletDiscountCard extends StatelessWidget {
                       const SizedBox(width: 8),
                       Text(
                         card.minOrderAmount > 0
-                            ? 'ចាប់ពី \$${card.minOrderAmount.toStringAsFixed(0)}'
-                            : 'គ្មានកំណត់',
+                            ? AppSettingsController.instance.tr(
+                                'ចាប់ពី \$${card.minOrderAmount.toStringAsFixed(0)}',
+                                'Min \$${card.minOrderAmount.toStringAsFixed(0)}',
+                              )
+                            : AppSettingsController.instance.tr(
+                                'គ្មានកំណត់',
+                                'No minimum',
+                              ),
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 11,

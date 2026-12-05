@@ -492,44 +492,52 @@ class _CartScreenState extends State<CartScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      appBar: LiquidGlassAppBar(
-        title: Text(AppSettingsController.instance.tr(
-          'កន្ត្រកទំនិញ',
-          'Shopping Cart',
-        )),
-        actions: [
-          ListenableBuilder(
+    return ListenableBuilder(
+      listenable: AppSettingsController.instance,
+      builder: (context, _) {
+        final tr = AppSettingsController.instance.tr;
+        return Scaffold(
+          backgroundColor: Colors.transparent,
+          appBar: LiquidGlassAppBar(
+            title: Text(tr('កន្ត្រកទំនិញ', 'Shopping Cart')),
+            actions: [
+              ListenableBuilder(
+                listenable: CartController.instance,
+                builder: (context, _) {
+                  if (CartController.instance.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+                  return TextButton(
+                    onPressed: () {
+                      CartController.instance.clearCart();
+                    },
+                    child: Text(
+                      tr('សម្អាត', 'Clear'),
+                      style: const TextStyle(
+                        color: AppColors.danger,
+                        fontSize: 13,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+          body: ListenableBuilder(
             listenable: CartController.instance,
             builder: (context, _) {
-              if (CartController.instance.isEmpty) {
-                return const SizedBox.shrink();
-              }
-              return TextButton(
-                onPressed: () {
-                  CartController.instance.clearCart();
-                },
-                child: const Text('សម្អាត',
-                    style: TextStyle(color: AppColors.danger, fontSize: 13)),
-              );
-            },
-          ),
-        ],
-      ),
-      body: ListenableBuilder(
-        listenable: CartController.instance,
-        builder: (context, _) {
-          final cart = CartController.instance;
+              final cart = CartController.instance;
 
-          if (cart.isEmpty) {
-            return const EmptyState(
-              icon: Icons.shopping_cart_outlined,
-              title: 'កន្ត្រកទំនិញរបស់អ្នកនៅទទេ',
-              message:
-                  'មិនទាន់មានទំនិញក្នុងកន្ត្រកនៅឡើយទេ។ សូមជ្រើសរើសមុខម្ហូប និងទំនិញដែលអ្នកពេញចិត្ត!',
-            );
-          }
+              if (cart.isEmpty) {
+                return EmptyState(
+                  icon: Icons.shopping_cart_outlined,
+                  title: tr('កន្ត្រកទំនិញរបស់អ្នកនៅទទេ', 'Your cart is empty'),
+                  message: tr(
+                    'មិនទាន់មានទំនិញក្នុងកន្ត្រកនៅឡើយទេ។ សូមជ្រើសរើសមុខម្ហូប និងទំនិញដែលអ្នកពេញចិត្ត!',
+                    'No items in your cart yet. Browse and add your favorite items!',
+                  ),
+                );
+              }
 
           return SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(
@@ -957,19 +965,28 @@ class _CartScreenState extends State<CartScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'វិធីសាស្ត្រទូទាត់ប្រាក់ (Payment)',
+                        Text(
+                          tr(
+                            'វិធីសាស្ត្រទូទាត់ប្រាក់ (Payment)',
+                            'Payment Method',
+                          ),
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
+                            color: AppColors.textPrimaryOf(context),
                           ),
                         ),
                         const SizedBox(height: 10),
                         _PaymentOptionTile(
                           icon: Icons.qr_code_2_rounded,
-                          title: 'ទូទាត់តាម QR Code (KHQR)',
-                          subtitle: 'ស្កេនបង់ប្រាក់ភ្លាមៗមុនពេលដឹកជញ្ជូន',
+                          title: tr(
+                            'ទូទាត់តាម QR Code (KHQR)',
+                            'Pay with QR Code (KHQR)',
+                          ),
+                          subtitle: tr(
+                            'ស្កេនបង់ប្រាក់ភ្លាមៗមុនពេលដឹកជញ្ជូន',
+                            'Scan to pay instantly before delivery',
+                          ),
                           selected: _paymentMethod == 'QR Code (KHQR)',
                           onTap: () => setState(
                               () => _paymentMethod = 'QR Code (KHQR)'),
@@ -977,8 +994,14 @@ class _CartScreenState extends State<CartScreen> {
                         const SizedBox(height: 8),
                         _PaymentOptionTile(
                           icon: Icons.payments_outlined,
-                          title: 'បង់ប្រាក់ពេលទទួលទំនិញ (Cash)',
-                          subtitle: 'ទូទាត់ជាសាច់ប្រាក់ផ្ទាល់ជាមួយអ្នកដឹក',
+                          title: tr(
+                            'បង់ប្រាក់ពេលទទួលទំនិញ (Cash)',
+                            'Cash on Delivery',
+                          ),
+                          subtitle: tr(
+                            'ទូទាត់ជាសាច់ប្រាក់ផ្ទាល់ជាមួយអ្នកដឹក',
+                            'Pay with cash directly to the driver',
+                          ),
                           selected: _paymentMethod == 'Cash on Delivery',
                           onTap: () => setState(
                               () => _paymentMethod = 'Cash on Delivery'),
@@ -1001,10 +1024,13 @@ class _CartScreenState extends State<CartScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text('តម្លៃសរុបទំនិញ (Subtotal):',
-                                style: TextStyle(
-                                    color: AppColors.textSecondary,
-                                    fontSize: 13)),
+                            Text(
+                              tr('តម្លៃសរុបទំនិញ (Subtotal):', 'Subtotal:'),
+                              style: TextStyle(
+                                color: AppColors.textSecondaryOf(context),
+                                fontSize: 13,
+                              ),
+                            ),
                             Text('\$${cart.subtotal.toStringAsFixed(2)}',
                                 style: const TextStyle(
                                     fontWeight: FontWeight.bold, fontSize: 13)),
@@ -1014,20 +1040,23 @@ class _CartScreenState extends State<CartScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text('ថ្លៃសេវាដឹកជញ្ជូន (Delivery Fee):',
-                                style: TextStyle(
-                                    color: AppColors.textSecondary,
-                                    fontSize: 13)),
+                            Text(
+                              tr('ថ្លៃសេវាដឹកជញ្ជូន (Delivery Fee):', 'Delivery Fee:'),
+                              style: TextStyle(
+                                color: AppColors.textSecondaryOf(context),
+                                fontSize: 13,
+                              ),
+                            ),
                             Text(
                               cart.deliveryFee == 0
-                                  ? 'ឥតគិតថ្លៃ (FREE)'
+                                  ? tr('ឥតគិតថ្លៃ (FREE)', 'FREE')
                                   : '\$${cart.deliveryFee.toStringAsFixed(2)}',
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 13,
                                 color: cart.deliveryFee == 0
                                     ? AppColors.success
-                                    : AppColors.textPrimary,
+                                    : AppColors.textPrimaryOf(context),
                               ),
                             ),
                           ],
@@ -1037,9 +1066,13 @@ class _CartScreenState extends State<CartScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text('បញ្ចុះតម្លៃ Promo:',
-                                  style: TextStyle(
-                                      color: AppColors.success, fontSize: 13)),
+                              Text(
+                                tr('បញ្ចុះតម្លៃ Promo:', 'Discount:'),
+                                style: const TextStyle(
+                                  color: AppColors.success,
+                                  fontSize: 13,
+                                ),
+                              ),
                               Text('-\$${cart.discount.toStringAsFixed(2)}',
                                   style: const TextStyle(
                                       fontWeight: FontWeight.bold,
@@ -1053,7 +1086,7 @@ class _CartScreenState extends State<CartScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              'ទឹកប្រាក់សរុប (Total Amount):',
+                              tr('ទឹកប្រាក់សរុប (Total Amount):', 'Total Amount:'),
                               style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
@@ -1077,8 +1110,8 @@ class _CartScreenState extends State<CartScreen> {
                 // Checkout Button
                 CustomButton(
                   text: _paymentMethod == 'QR Code (KHQR)'
-                      ? 'បង់ប្រាក់តាម QR • \$${cart.grandTotal.toStringAsFixed(2)}'
-                      : 'បញ្ជាក់ការកុម្ម៉ង់ • \$${cart.grandTotal.toStringAsFixed(2)}',
+                      ? '${tr('បង់ប្រាក់តាម QR', 'Pay with QR')} • \$${cart.grandTotal.toStringAsFixed(2)}'
+                      : '${tr('បញ្ជាក់ការកុម្ម៉ង់', 'Place Order')} • \$${cart.grandTotal.toStringAsFixed(2)}',
                   icon: _paymentMethod == 'QR Code (KHQR)'
                       ? Icons.qr_code_scanner_rounded
                       : Icons.delivery_dining,
@@ -1092,6 +1125,8 @@ class _CartScreenState extends State<CartScreen> {
           );
         },
       ),
+    );
+      },
     );
   }
 }

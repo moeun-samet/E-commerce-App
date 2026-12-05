@@ -40,29 +40,33 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      appBar: LiquidGlassAppBar(
-        title: Text(AppSettingsController.instance.tr(
-          'ប្រវត្តិការកុម្ម៉ង់',
-          'Order History',
-        )),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh, color: AppColors.textSecondary),
-            onPressed: _loadOrders,
+    return ListenableBuilder(
+      listenable: AppSettingsController.instance,
+      builder: (context, _) {
+        final tr = AppSettingsController.instance.tr;
+        return Scaffold(
+          backgroundColor: Colors.transparent,
+          appBar: LiquidGlassAppBar(
+            title: Text(tr('ប្រវត្តិការកុម្ម៉ង់', 'Order History')),
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.refresh, color: AppColors.textSecondary),
+                onPressed: _loadOrders,
+              ),
+            ],
           ),
-        ],
-      ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
-          : _orders.isEmpty
-              ? EmptyState(
-                  icon: Icons.receipt_long_outlined,
-                  title: 'មិនទាន់មានការកុម្ម៉ង់ឡើយ',
-                  message: 'រាល់ការកុម្ម៉ង់ទំនិញរបស់អ្នកនឹងបង្ហាញនៅទីនេះ។',
-                )
-              : RefreshIndicator(
+          body: _isLoading
+              ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
+              : _orders.isEmpty
+                  ? EmptyState(
+                      icon: Icons.receipt_long_outlined,
+                      title: tr('មិនទាន់មានការកុម្ម៉ង់ឡើយ', 'No orders yet'),
+                      message: tr(
+                        'រាល់ការកុម្ម៉ង់ទំនិញរបស់អ្នកនឹងបង្ហាញនៅទីនេះ។',
+                        'Your order history will appear here.',
+                      ),
+                    )
+                  : RefreshIndicator(
                   onRefresh: _loadOrders,
                   color: AppColors.primary,
                   child: ListView.separated(
@@ -133,7 +137,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                     Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        const Text('ទឹកប្រាក់សរុប', style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                                        Text(
+                                          tr('ទឹកប្រាក់សរុប', 'Total Amount'),
+                                          style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                                        ),
                                         Text(
                                           '\$${order.totalAmount.toStringAsFixed(2)}',
                                           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.primary),
@@ -150,7 +157,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                         );
                                       },
                                       icon: const Icon(Icons.location_searching, size: 16),
-                                      label: const Text('តាមដានការដឹក', style: TextStyle(fontSize: 12)),
+                                      label: Text(
+                                        tr('តាមដានការដឹក', 'Track Order'),
+                                        style: const TextStyle(fontSize: 12),
+                                      ),
                                       style: ElevatedButton.styleFrom(
                                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                                         backgroundColor: const Color(0xFFE0F2FE),
@@ -170,6 +180,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     },
                   ),
                 ),
+        );
+      },
     );
   }
 }

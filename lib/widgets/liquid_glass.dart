@@ -437,12 +437,12 @@ class _LiquidGlassShaderBarState extends State<LiquidGlassShaderBar> {
                 end: Alignment.bottomRight,
                 colors: isDark
                     ? [
-                        const Color(0xFF09090B).withValues(alpha: 0.28),
-                        const Color(0xFF040406).withValues(alpha: 0.14),
+                        const Color(0xFF141418).withValues(alpha: 0.80),
+                        const Color(0xFF0A0A0E).withValues(alpha: 0.64),
                       ]
                     : [
-                        Colors.white.withValues(alpha: 0.08),
-                        Colors.white.withValues(alpha: 0.02),
+                        Colors.white.withValues(alpha: 0.80),
+                        const Color(0xFFF1F5F9).withValues(alpha: 0.64),
                       ],
               ),
               borderRadius: BorderRadius.circular(widget.borderRadius),
@@ -475,20 +475,33 @@ class _WebLiquidGlassPainter extends CustomPainter {
       Radius.circular(borderRadius),
     );
 
-    // 3D curved glass dock sheen (top light catch -> ultra-clear middle -> soft bottom bounce)
+    // 3D iOS sculpted glass dock bevel (crisp top highlight + soft inner bottom depth)
     final sheenPaint = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [
-          Colors.white.withValues(alpha: isDark ? 0.10 : 0.22),
+          Colors.white.withValues(alpha: isDark ? 0.16 : 0.72),
           Colors.white.withValues(alpha: 0.0),
-          Colors.white.withValues(alpha: 0.0),
-          Colors.white.withValues(alpha: isDark ? 0.05 : 0.12),
+          Colors.black.withValues(alpha: isDark ? 0.22 : 0.05),
         ],
-        stops: const [0.0, 0.22, 0.80, 1.0],
+        stops: const [0.0, 0.28, 1.0],
       ).createShader(Offset.zero & size);
     canvas.drawRRect(outerRRect, sheenPaint);
+
+    // Subtle 3D glass rim highlight (top brighter than bottom)
+    final rimPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Colors.white.withValues(alpha: isDark ? 0.24 : 0.92),
+          Colors.white.withValues(alpha: isDark ? 0.06 : 0.30),
+        ],
+      ).createShader(Offset.zero & size);
+    canvas.drawRRect(outerRRect.deflate(0.6), rimPaint);
   }
 
   @override

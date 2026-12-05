@@ -36,6 +36,7 @@ class _HomeScreenState extends State<HomeScreen> {
   double? _dragPillIndex;
   bool _isDraggingNav = false;
   bool _isPressingNav = false;
+  double _dragStretch = 0.0;
 
   @override
   void initState() {
@@ -182,7 +183,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     barHeight - 10,
                   );
 
-                  void updateDrag(double dx) {
+                  void updateDrag(double dx, [double deltaX = 0.0]) {
                     final nextPos = ((dx / slotWidth) - 0.5)
                         .clamp(0.0, items.length - 1.0);
                     final nearestTab = nextPos.round();
@@ -190,6 +191,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       _isDraggingNav = true;
                       _dragPillIndex = nextPos;
                       _currentNavIndex = nearestTab;
+                      _dragStretch = (deltaX / 14.0).clamp(-1.0, 1.0);
                     });
                   }
 
@@ -200,6 +202,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     setState(() {
                       _isDraggingNav = false;
                       _dragPillIndex = null;
+                      _dragStretch = 0.0;
                       _currentNavIndex = snapped;
                     });
                   }
@@ -234,7 +237,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 onHorizontalDragStart: (d) =>
                                     updateDrag(d.localPosition.dx),
                                 onHorizontalDragUpdate: (d) =>
-                                    updateDrag(d.localPosition.dx),
+                                    updateDrag(d.localPosition.dx, d.delta.dx),
                                 onHorizontalDragEnd: (_) => endDrag(),
                                 onHorizontalDragCancel: endDrag,
                                 child: Stack(
@@ -256,7 +259,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                         duration:
                                             const Duration(milliseconds: 190),
                                         curve: Curves.easeOutBack,
-                                child: Container(
+                                child: Transform.scale(
+                                  scaleX: 1.0 + (_dragStretch.abs() * 0.14),
+                                  scaleY: 1.0 - (_dragStretch.abs() * 0.06),
+                                  child: Container(
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(28),
                                     boxShadow: [
@@ -266,36 +272,37 @@ class _HomeScreenState extends State<HomeScreen> {
                                             ? Colors.black.withValues(
                                                 alpha: (_isDraggingNav ||
                                                         _isPressingNav)
-                                                    ? 0.55
-                                                    : 0.35)
+                                                    ? 0.65
+                                                    : 0.42)
                                             : const Color(0xFF0F172A).withValues(
                                                 alpha: (_isDraggingNav ||
                                                         _isPressingNav)
-                                                    ? 0.22
-                                                    : 0.13),
+                                                    ? 0.28
+                                                    : 0.16),
                                         blurRadius:
                                             (_isDraggingNav || _isPressingNav)
-                                                ? 22
-                                                : 12,
+                                                ? 24
+                                                : 14,
                                         spreadRadius:
                                             (_isDraggingNav || _isPressingNav)
-                                                ? 1.5
-                                                : 0.0,
+                                                ? 2.0
+                                                : 0.5,
                                         offset: Offset(
                                             0,
                                             (_isDraggingNav || _isPressingNav)
-                                                ? 8
-                                                : 4),
+                                                ? 9
+                                                : 5),
                                       ),
                                       BoxShadow(
-                                        color: Colors.white.withValues(
-                                          alpha: Theme.of(context).brightness ==
-                                                  Brightness.dark
-                                              ? 0.08
-                                              : 0.45,
+                                        color: const Color(0xFF0A84FF)
+                                            .withValues(
+                                          alpha: (_isDraggingNav ||
+                                                  _isPressingNav)
+                                              ? 0.18
+                                              : 0.08,
                                         ),
-                                        blurRadius: 8,
-                                        offset: const Offset(0, -2),
+                                        blurRadius: 12,
+                                        offset: const Offset(0, 2),
                                       ),
                                     ],
                                   ),
@@ -307,6 +314,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                           _isDraggingNav || _isPressingNav,
                                     ),
                                   ),
+                                ),
                                 ),
                               ),
                             ),
@@ -1367,57 +1375,70 @@ class _WaterDropletPainter extends CustomPainter {
     canvas.save();
     canvas.clipRRect(rrect);
 
-    // Crystal-clear 3D dome volume: zero haze in center, luminous 3D curvature at top & bottom
+    // Rich 3D iOS water-lens dome: cool ice-blue tint + top specular + bottom depth
     final bodyPaint = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: isDark
             ? [
-                Colors.white.withValues(alpha: isActive ? 0.24 : 0.16),
-                Colors.white.withValues(alpha: 0.0),
-                Colors.white.withValues(alpha: 0.0),
-                const Color(0xFF64D2FF).withValues(alpha: isActive ? 0.16 : 0.09),
+                const Color(0xFF38BDF8).withValues(alpha: isActive ? 0.30 : 0.20),
+                const Color(0xFF0F172A).withValues(alpha: isActive ? 0.48 : 0.36),
+                const Color(0xFF0A84FF).withValues(alpha: isActive ? 0.28 : 0.18),
               ]
             : [
-                Colors.white.withValues(alpha: isActive ? 0.52 : 0.36),
-                Colors.white.withValues(alpha: 0.0),
-                Colors.white.withValues(alpha: 0.0),
-                const Color(0xFF7DD3FC).withValues(alpha: isActive ? 0.24 : 0.14),
+                Colors.white.withValues(alpha: isActive ? 0.88 : 0.78),
+                const Color(0xFFE0F2FE).withValues(alpha: isActive ? 0.56 : 0.44),
+                const Color(0xFFBAE6FD).withValues(alpha: isActive ? 0.68 : 0.52),
               ],
-        stops: const [0.0, 0.28, 0.74, 1.0],
+        stops: const [0.0, 0.52, 1.0],
       ).createShader(rect);
     canvas.drawRRect(rrect, bodyPaint);
 
-    // Glossy 3D specular catch-light near top-left of water droplet
+    // Sculpted 3D inner-rim shading (gives thick rounded liquid lens depth)
+    final innerRimPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.2
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Colors.white.withValues(alpha: isDark ? 0.45 : 0.95),
+          const Color(0xFF38BDF8).withValues(alpha: isActive ? 0.35 : 0.18),
+          const Color(0xFF0A84FF).withValues(alpha: isActive ? 0.32 : 0.16),
+        ],
+      ).createShader(rect);
+    canvas.drawRRect(rrect.deflate(1.2), innerRimPaint);
+
+    // Crisp glossy 3D specular highlight arc near top of water droplet
     final glossRect = Rect.fromLTWH(
       size.width * 0.14,
       3,
       size.width * 0.72,
-      size.height * 0.28,
+      size.height * 0.30,
     );
     final glossPaint = Paint()
       ..shader = RadialGradient(
-        center: const Alignment(-0.15, -0.45),
-        radius: 0.90,
+        center: const Alignment(-0.18, -0.45),
+        radius: 0.88,
         colors: [
-          Colors.white.withValues(alpha: isDark ? 0.36 : 0.80),
+          Colors.white.withValues(alpha: isDark ? 0.45 : 0.92),
           Colors.white.withValues(alpha: 0.0),
         ],
       ).createShader(glossRect);
     canvas.drawOval(glossRect, glossPaint);
 
-    // Soft bottom caustic glow (light refracting out bottom of 3D water drop)
+    // Soft bottom caustic light bounce (refracted blue-cyan glow)
     final causticRect = Rect.fromLTWH(
       size.width * 0.18,
-      size.height * 0.70,
+      size.height * 0.68,
       size.width * 0.64,
-      size.height * 0.26,
+      size.height * 0.28,
     );
     final causticPaint = Paint()
       ..shader = RadialGradient(
         colors: [
-          const Color(0xFF38BDF8).withValues(alpha: isActive ? 0.30 : 0.18),
+          const Color(0xFF38BDF8).withValues(alpha: isActive ? 0.38 : 0.22),
           Colors.transparent,
         ],
       ).createShader(causticRect);

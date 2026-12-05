@@ -38,6 +38,7 @@ class _CartScreenState extends State<CartScreen> {
   final _addressController = TextEditingController();
   final _phoneController = TextEditingController();
   final _noteController = TextEditingController();
+  final _secretCardController = TextEditingController();
 
   Timer? _deliveryInfoSaveTimer;
   LatLng? _deliveryLocation;
@@ -65,6 +66,7 @@ class _CartScreenState extends State<CartScreen> {
     _addressController.dispose();
     _phoneController.dispose();
     _noteController.dispose();
+    _secretCardController.dispose();
     super.dispose();
   }
 
@@ -444,6 +446,45 @@ class _CartScreenState extends State<CartScreen> {
       ),
     );
     return result ?? false;
+  }
+
+  void _applySecretCardCode() {
+    final entered = _secretCardController.text.trim().toUpperCase();
+    if (entered.isEmpty) return;
+
+    DiscountCardModel? matched;
+    for (final card in _myDiscountCards) {
+      if (card.code.trim().toUpperCase() == entered) {
+        matched = card;
+        break;
+      }
+    }
+
+    if (matched == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'លេខសម្ងាត់កាតមិនត្រឹមត្រូវ ឬមិនមែនជារបស់គណនីនេះទេ',
+          ),
+          backgroundColor: AppColors.danger,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    final applied = CartController.instance.applyDiscountCard(matched);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          applied
+              ? 'បានប្រើកាត "${matched.title}" ដោយជោគជ័យ!'
+              : 'ការកុម្ម៉ង់ត្រូវមានយ៉ាងតិច \$${matched.minOrderAmount.toStringAsFixed(2)} ដើម្បីប្រើកាតនេះ',
+        ),
+        backgroundColor: applied ? AppColors.success : AppColors.danger,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   void _toggleDiscountCard(DiscountCardModel card) {
@@ -842,15 +883,53 @@ class _CartScreenState extends State<CartScreen> {
                         else if (_myDiscountCards.isEmpty)
                           Text(
                             AppSettingsController.instance.tr(
-                              'អ្នកមិនទាន់មានកាតបញ្ចុះតម្លៃទេ។ ធ្វើការកុម្ម៉ង់ដើម្បីទទួលបានកាតបញ្ចុះតម្លៃថ្មី!',
-                              'No discount cards yet. Place an order to earn reward cards!',
+                              'អ្នកមិនទាន់មានកាតបញ្ចុះតម្លៃទេ (ដឹកជញ្ជូនគិតថ្លៃពេញ \$1.50)។ ធ្វើការកុម្ម៉ង់ដើម្បីទទួលបានកាតបញ្ចុះតម្លៃផ្ទាល់ខ្លួន!',
+                              'No discount cards yet (standard \$1.50 delivery). Place an order to earn your personal card!',
                             ),
                             style: TextStyle(
                               fontSize: 12,
                               color: AppColors.textSecondaryOf(context),
                             ),
                           )
-                        else
+                        else ...[
+                          Row(
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  controller: _secretCardController,
+                                  textCapitalization:
+                                      TextCapitalization.characters,
+                                  decoration: InputDecoration(
+                                    hintText: AppSettingsController.instance.tr(
+                                      'បញ្ចូលលេខសម្ងាត់កាតគណនីអ្នក',
+                                      'Enter your account card code',
+                                    ),
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 10,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              ElevatedButton(
+                                onPressed: _applySecretCardCode,
+                                style: ElevatedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 12,
+                                  ),
+                                ),
+                                child: Text(
+                                  AppSettingsController.instance.tr(
+                                    'អនុវត្ត',
+                                    'Apply',
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
                           SizedBox(
                             height: 102,
                             child: ListView.separated(
@@ -963,6 +1042,7 @@ class _CartScreenState extends State<CartScreen> {
                               },
                             ),
                           ),
+                        ],
                         if (cart.promoCode != null) ...[
                           const SizedBox(height: 10),
                           Row(

@@ -27,11 +27,9 @@ class CartController extends ChangeNotifier {
 
   double get deliveryFee {
     if (isEmpty) return 0.0;
-    if ((_selectedDiscountCard != null &&
-            _selectedDiscountCard!.isFreeShipping &&
-            _selectedDiscountCard!.isEligible(subtotal)) ||
-        _promoCode == 'FREESHIP' ||
-        subtotal >= 25.0) {
+    if (_selectedDiscountCard != null &&
+        _selectedDiscountCard!.isFreeShipping &&
+        _selectedDiscountCard!.isEligible(subtotal)) {
       return 0.0;
     }
     return 1.50;

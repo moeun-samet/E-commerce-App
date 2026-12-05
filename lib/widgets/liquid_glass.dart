@@ -67,9 +67,9 @@ class LiquidGlassContainer extends StatelessWidget {
                         baseTint.withValues(alpha: 0.58),
                       ]
                     : [
-                        baseTint.withValues(alpha: 0.64),
-                        baseTint.withValues(alpha: 0.46),
-                        baseTint.withValues(alpha: 0.34),
+                        baseTint.withValues(alpha: 0.48),
+                        baseTint.withValues(alpha: 0.30),
+                        baseTint.withValues(alpha: 0.20),
                       ],
               ),
               borderRadius: BorderRadius.circular(borderRadius),
@@ -144,6 +144,14 @@ class LiquidGlassBackdrop extends StatelessWidget {
               size: 260,
               color: const Color(0xFF64D2FF)
                   .withValues(alpha: isDark ? 0.05 : 0.16),
+            ),
+          ),
+          Align(
+            alignment: const Alignment(0.15, 0.1),
+            child: _AmbientOrb(
+              size: 360,
+              color: const Color(0xFF38BDF8)
+                  .withValues(alpha: isDark ? 0.04 : 0.11),
             ),
           ),
           child,
@@ -414,8 +422,9 @@ class _LiquidGlassShaderBarState extends State<LiquidGlassShaderBar> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final usingShader = ImageFilter.isShaderFilterSupported && _program != null;
     ImageFilter filter;
-    if (ImageFilter.isShaderFilterSupported && _program != null) {
+    if (usingShader) {
       final shader = _program!.fragmentShader();
       // Indices 0..1 are uSize (auto-set by ImageFilter.shader)
       shader.setFloat(2, widget.pillRect.left);
@@ -427,7 +436,7 @@ class _LiquidGlassShaderBarState extends State<LiquidGlassShaderBar> {
       shader.setFloat(8, isDark ? 1.0 : 0.0);
       filter = ImageFilter.shader(shader);
     } else {
-      filter = ImageFilter.blur(sigmaX: 24, sigmaY: 24);
+      filter = ImageFilter.blur(sigmaX: 28, sigmaY: 28);
     }
 
     return Container(
@@ -453,34 +462,137 @@ class _LiquidGlassShaderBarState extends State<LiquidGlassShaderBar> {
         borderRadius: BorderRadius.circular(widget.borderRadius),
         child: BackdropFilter(
           filter: filter,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: isDark
-                    ? [
-                        const Color(0xFF09090B).withValues(alpha: 0.66),
-                        const Color(0xFF040406).withValues(alpha: 0.46),
-                      ]
-                    : [
-                        Colors.white.withValues(alpha: 0.28),
-                        Colors.white.withValues(alpha: 0.14),
-                      ],
+          child: CustomPaint(
+            painter: usingShader
+                ? null
+                : _WebLiquidGlassPainter(
+                    pillRect: widget.pillRect,
+                    borderRadius: widget.borderRadius,
+                    isDragging: widget.isDragging,
+                    isDark: isDark,
+                  ),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: isDark
+                      ? [
+                          const Color(0xFF09090B).withValues(alpha: 0.58),
+                          const Color(0xFF040406).withValues(alpha: 0.38),
+                        ]
+                      : [
+                          Colors.white.withValues(alpha: 0.22),
+                          Colors.white.withValues(alpha: 0.10),
+                        ],
+                ),
+                borderRadius: BorderRadius.circular(widget.borderRadius),
+                border: Border.all(
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.14)
+                      : Colors.white.withValues(alpha: 0.90),
+                  width: 1.2,
+                ),
               ),
-              borderRadius: BorderRadius.circular(widget.borderRadius),
-              border: Border.all(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.14)
-                    : Colors.white.withValues(alpha: 0.90),
-                width: 1.2,
-              ),
+              child: widget.child,
             ),
-            child: widget.child,
           ),
         ),
       ),
     );
+  }
+}
+
+class _WebLiquidGlassPainter extends CustomPainter {
+  final Rect pillRect;
+  final double borderRadius;
+  final bool isDragging;
+  final bool isDark;
+
+  const _WebLiquidGlassPainter({
+    required this.pillRect,
+    required this.borderRadius,
+    required this.isDragging,
+    required this.isDark,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final outerRRect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(borderRadius),
+    );
+
+    // Top specular glass sheen across the dock
+    final sheenPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Colors.white.withValues(alpha: isDark ? 0.12 : 0.42),
+          Colors.white.withValues(alpha: 0.0),
+          Colors.white.withValues(alpha: isDark ? 0.04 : 0.14),
+        ],
+        stops: const [0.0, 0.48, 1.0],
+      ).createShader(Offset.zero & size);
+    canvas.drawRRect(outerRRect, sheenPaint);
+
+    // Subtle chromatic edge rim (Web fallback for GLSL dispersion)
+    final prismPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          const Color(0xFF64D2FF).withValues(alpha: isDark ? 0.22 : 0.42),
+          Colors.white.withValues(alpha: isDark ? 0.18 : 0.72),
+          const Color(0xFF0A84FF).withValues(alpha: isDark ? 0.20 : 0.35),
+        ],
+      ).createShader(Offset.zero & size);
+    canvas.drawRRect(outerRRect.deflate(0.8), prismPaint);
+
+    // Active / dragging lens pill specular & chromatic rim
+    final pillRRect = RRect.fromRectAndRadius(
+      pillRect,
+      Radius.circular(pillRect.height * 0.5),
+    );
+    final pillGlow = Paint()
+      ..shader = RadialGradient(
+        center: const Alignment(0, -0.35),
+        radius: 0.9,
+        colors: [
+          Colors.white.withValues(
+            alpha: isDark
+                ? (isDragging ? 0.18 : 0.10)
+                : (isDragging ? 0.55 : 0.35),
+          ),
+          Colors.transparent,
+        ],
+      ).createShader(pillRect);
+    canvas.drawRRect(pillRRect, pillGlow);
+
+    final pillRim = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = isDragging ? 2.0 : 1.3
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          Colors.white.withValues(alpha: isDark ? 0.40 : 0.95),
+          const Color(0xFF64D2FF).withValues(alpha: isDark ? 0.30 : 0.55),
+          Colors.white.withValues(alpha: isDark ? 0.22 : 0.75),
+        ],
+      ).createShader(pillRect);
+    canvas.drawRRect(pillRRect, pillRim);
+  }
+
+  @override
+  bool shouldRepaint(_WebLiquidGlassPainter oldDelegate) {
+    return oldDelegate.pillRect != pillRect ||
+        oldDelegate.borderRadius != borderRadius ||
+        oldDelegate.isDragging != isDragging ||
+        oldDelegate.isDark != isDark;
   }
 }

@@ -55,8 +55,8 @@ class _ProductCardState extends State<ProductCard> {
                         const Color(0xFF060608).withValues(alpha: 0.72),
                       ]
                     : [
-                        Colors.white.withValues(alpha: 0.72),
-                        Colors.white.withValues(alpha: 0.46),
+                        Colors.white.withValues(alpha: 0.54),
+                        Colors.white.withValues(alpha: 0.30),
                       ],
               ),
               borderRadius: BorderRadius.circular(24),

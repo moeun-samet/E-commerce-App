@@ -98,8 +98,12 @@ class _HomeScreenState extends State<HomeScreen> {
             top: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: LayoutBuilder(
-                builder: (context, outerConstraints) {
+              child: Center(
+                heightFactor: 1.0,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  child: LayoutBuilder(
+                    builder: (context, outerConstraints) {
                   const barHeight = 74.0;
                   final innerWidth = outerConstraints.maxWidth - 12;
                   final slotWidth = innerWidth / items.length;
@@ -305,6 +309,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   );
                 },
+              ),
+                ),
               ),
             ),
           );

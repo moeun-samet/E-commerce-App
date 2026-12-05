@@ -26,6 +26,8 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _currentNavIndex = 0;
+  double? _dragPillIndex;
+  bool _isDraggingNav = false;
 
   static const List<Widget> _tabs = [
     _HomeFeedView(),
@@ -96,108 +98,155 @@ class _HomeScreenState extends State<HomeScreen> {
                   builder: (context, constraints) {
                     final slotWidth = constraints.maxWidth / items.length;
                     const activeBlue = Color(0xFF0A84FF);
-                    return Stack(
-                      children: [
-                        AnimatedPositioned(
-                          duration: const Duration(milliseconds: 280),
-                          curve: Curves.easeOutCubic,
-                          left: (_currentNavIndex * slotWidth) + 2,
-                          top: 0,
-                          bottom: 0,
-                          width: slotWidth - 4,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFE5E7EB)
-                                  .withValues(alpha: 0.72),
-                              borderRadius: BorderRadius.circular(28),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.85),
-                                width: 1.1,
-                              ),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Color(0x120F172A),
-                                  blurRadius: 10,
-                                  offset: Offset(0, 3),
+                    final activePos =
+                        _dragPillIndex ?? _currentNavIndex.toDouble();
+
+                    void updateDrag(double dx) {
+                      final nextPos = ((dx / slotWidth) - 0.5)
+                          .clamp(0.0, items.length - 1.0);
+                      final nearestTab = nextPos.round();
+                      setState(() {
+                        _isDraggingNav = true;
+                        _dragPillIndex = nextPos;
+                        _currentNavIndex = nearestTab;
+                      });
+                    }
+
+                    void endDrag() {
+                      final snapped = (_dragPillIndex ?? _currentNavIndex.toDouble())
+                          .round()
+                          .clamp(0, items.length - 1);
+                      setState(() {
+                        _isDraggingNav = false;
+                        _dragPillIndex = null;
+                        _currentNavIndex = snapped;
+                      });
+                    }
+
+                    return GestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      onHorizontalDragStart: (d) =>
+                          updateDrag(d.localPosition.dx),
+                      onHorizontalDragUpdate: (d) =>
+                          updateDrag(d.localPosition.dx),
+                      onHorizontalDragEnd: (_) => endDrag(),
+                      onHorizontalDragCancel: endDrag,
+                      child: Stack(
+                        children: [
+                          AnimatedPositioned(
+                            duration: _isDraggingNav
+                                ? Duration.zero
+                                : const Duration(milliseconds: 280),
+                            curve: Curves.easeOutCubic,
+                            left: (activePos * slotWidth) + 2,
+                            top: 0,
+                            bottom: 0,
+                            width: slotWidth - 4,
+                            child: AnimatedScale(
+                              scale: _isDraggingNav ? 1.06 : 1.0,
+                              duration: const Duration(milliseconds: 140),
+                              curve: Curves.easeOutCubic,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFE5E7EB)
+                                      .withValues(alpha: _isDraggingNav ? 0.85 : 0.72),
+                                  borderRadius: BorderRadius.circular(28),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.90),
+                                    width: 1.2,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Color(_isDraggingNav
+                                          ? 0x1F0F172A
+                                          : 0x120F172A),
+                                      blurRadius: _isDraggingNav ? 16 : 10,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
                                 ),
-                              ],
+                              ),
                             ),
                           ),
-                        ),
-                        Row(
-                          children: List.generate(items.length, (index) {
-                            final selected = _currentNavIndex == index;
-                            final item = items[index];
+                          Row(
+                            children: List.generate(items.length, (index) {
+                              final selected = _currentNavIndex == index;
+                              final item = items[index];
 
-                            return Expanded(
-                              child: Material(
-                                color: Colors.transparent,
-                                borderRadius: BorderRadius.circular(28),
-                                child: InkWell(
+                              return Expanded(
+                                child: Material(
+                                  color: Colors.transparent,
                                   borderRadius: BorderRadius.circular(28),
-                                  onTap: () =>
-                                      setState(() => _currentNavIndex = index),
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Badge(
-                                        isLabelVisible:
-                                            index == 2 && cartCount > 0,
-                                        label: Text('$cartCount'),
-                                        child: Container(
-                                          width: 34,
-                                          height: 34,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(28),
+                                    onTap: () => setState(() {
+                                      _isDraggingNav = false;
+                                      _dragPillIndex = null;
+                                      _currentNavIndex = index;
+                                    }),
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Badge(
+                                          isLabelVisible:
+                                              index == 2 && cartCount > 0,
+                                          label: Text('$cartCount'),
+                                          child: Container(
+                                            width: 34,
+                                            height: 34,
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              color: selected
+                                                  ? activeBlue
+                                                  : Colors.transparent,
+                                              boxShadow: selected
+                                                  ? [
+                                                      BoxShadow(
+                                                        color: activeBlue
+                                                            .withValues(
+                                                                alpha: 0.32),
+                                                        blurRadius: 10,
+                                                        offset:
+                                                            const Offset(0, 3),
+                                                      ),
+                                                    ]
+                                                  : null,
+                                            ),
+                                            child: Icon(
+                                              selected ? item.$2 : item.$1,
+                                              size: 20,
+                                              color: selected
+                                                  ? Colors.white
+                                                  : const Color(0xFF1E293B),
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          item.$3,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            height: 1.1,
+                                            fontWeight: selected
+                                                ? FontWeight.w700
+                                                : FontWeight.w600,
                                             color: selected
                                                 ? activeBlue
-                                                : Colors.transparent,
-                                            boxShadow: selected
-                                                ? [
-                                                    BoxShadow(
-                                                      color: activeBlue
-                                                          .withValues(
-                                                              alpha: 0.32),
-                                                      blurRadius: 10,
-                                                      offset:
-                                                          const Offset(0, 3),
-                                                    ),
-                                                  ]
-                                                : null,
-                                          ),
-                                          child: Icon(
-                                            selected ? item.$2 : item.$1,
-                                            size: 20,
-                                            color: selected
-                                                ? Colors.white
                                                 : const Color(0xFF1E293B),
                                           ),
                                         ),
-                                      ),
-                                      const SizedBox(height: 3),
-                                      Text(
-                                        item.$3,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          height: 1.1,
-                                          fontWeight: selected
-                                              ? FontWeight.w700
-                                              : FontWeight.w600,
-                                          color: selected
-                                              ? activeBlue
-                                              : const Color(0xFF1E293B),
-                                        ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ),
-                              ),
-                            );
-                          }),
-                        ),
-                      ],
+                              );
+                            }),
+                          ),
+                        ],
+                      ),
                     );
                   },
                 ),

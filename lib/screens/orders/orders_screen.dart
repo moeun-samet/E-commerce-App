@@ -116,7 +116,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                         order.orderNumber,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: AppColors.textPrimary),
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 15,
+                                          color: AppColors.textPrimaryOf(context),
+                                        ),
                                       ),
                                     ),
                                     const SizedBox(width: 8),
@@ -126,7 +130,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                 const SizedBox(height: 8),
                                 Text(
                                   itemsSummary,
-                                  style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: AppColors.textSecondaryOf(context),
+                                  ),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -143,7 +150,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                         ),
                                         Text(
                                           '\$${order.totalAmount.toStringAsFixed(2)}',
-                                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.primary),
+                                          style: TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.bold,
+                                            color: AppColors.primaryOf(context),
+                                          ),
                                         ),
                                       ],
                                     ),

@@ -763,10 +763,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               user?.displayName ?? 'អតិថិជន',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w800,
-                                color: AppColors.textPrimary,
+                                color: AppColors.textPrimaryOf(context),
                                 letterSpacing: -0.3,
                               ),
                             ),
@@ -775,9 +775,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               user?.email ?? '',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
-                                color: AppColors.textSecondary,
+                                color: AppColors.textSecondaryOf(context),
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -793,15 +793,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.verified_rounded,
-                                      size: 13, color: AppColors.primary),
+                                  Icon(Icons.verified_rounded,
+                                      size: 13, color: AppColors.primaryOf(context)),
                                   const SizedBox(width: 4),
                                   Text(
                                     tr('សមាជិក Multi Shop', 'Multi Shop Member'),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,
-                                      color: AppColors.primary,
+                                      color: AppColors.primaryOf(context),
                                     ),
                                   ),
                                 ],

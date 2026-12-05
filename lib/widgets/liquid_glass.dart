@@ -105,9 +105,9 @@ class LiquidGlassBackdrop extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: isDark
               ? const [
-                  Color(0xFF09090B),
-                  Color(0xFF121216),
-                  Color(0xFF0B0E14),
+                  Color(0xFF000000),
+                  Color(0xFF0A0A0F),
+                  Color(0xFF05070C),
                 ]
               : const [
                   Color(0xFFEAF2FF),
@@ -123,26 +123,26 @@ class LiquidGlassBackdrop extends StatelessWidget {
             top: -90,
             left: -60,
             child: _AmbientOrb(
-              size: 260,
+              size: 280,
               color: const Color(0xFF0A84FF)
-                  .withValues(alpha: isDark ? 0.14 : 0.18),
+                  .withValues(alpha: isDark ? 0.18 : 0.18),
             ),
           ),
           Positioned(
             top: 220,
             right: -80,
             child: _AmbientOrb(
-              size: 240,
-              color: (isDark ? const Color(0xFFA1A1AA) : const Color(0xFFF59E0B))
-                  .withValues(alpha: isDark ? 0.10 : 0.15),
+              size: 250,
+              color: (isDark ? const Color(0xFF5E5CE6) : const Color(0xFFF59E0B))
+                  .withValues(alpha: isDark ? 0.14 : 0.15),
             ),
           ),
           Positioned(
             bottom: -70,
             left: 20,
             child: _AmbientOrb(
-              size: 250,
-              color: const Color(0xFF38BDF8)
+              size: 260,
+              color: const Color(0xFF64D2FF)
                   .withValues(alpha: isDark ? 0.12 : 0.16),
             ),
           ),
@@ -424,6 +424,7 @@ class _LiquidGlassShaderBarState extends State<LiquidGlassShaderBar> {
       shader.setFloat(5, widget.pillRect.height);
       shader.setFloat(6, widget.borderRadius);
       shader.setFloat(7, widget.isDragging ? 1.0 : 0.0);
+      shader.setFloat(8, isDark ? 1.0 : 0.0);
       filter = ImageFilter.shader(shader);
     } else {
       filter = ImageFilter.blur(sigmaX: 24, sigmaY: 24);

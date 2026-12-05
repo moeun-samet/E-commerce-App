@@ -842,14 +842,19 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
                   itemBuilder: (context, idx) {
                     final cat = _categories[idx];
                     final isSelected = _selectedCategory == cat.name;
+                    final isDark =
+                        Theme.of(context).brightness == Brightness.dark;
                     return ChoiceChip(
                       label: Text(cat.nameKhmer ?? cat.name),
                       selected: isSelected,
                       selectedColor: AppColors.primary,
-                      backgroundColor: Colors.white.withValues(alpha: 0.72),
+                      backgroundColor: isDark
+                          ? const Color(0xFF1C1C1E).withValues(alpha: 0.72)
+                          : Colors.white.withValues(alpha: 0.68),
                       labelStyle: TextStyle(
-                        color:
-                            isSelected ? Colors.white : AppColors.textPrimary,
+                        color: isSelected
+                            ? Colors.white
+                            : Theme.of(context).colorScheme.onSurface,
                         fontWeight:
                             isSelected ? FontWeight.bold : FontWeight.w500,
                         fontSize: 12,
@@ -857,7 +862,9 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
                       side: BorderSide(
                           color: isSelected
                               ? AppColors.primary
-                              : Colors.white.withValues(alpha: 0.92),
+                              : isDark
+                                  ? Colors.white.withValues(alpha: 0.16)
+                                  : Colors.white.withValues(alpha: 0.90),
                           width: 1.2),
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(20)),
@@ -1061,12 +1068,16 @@ class _PromoBannerCarouselState extends State<_PromoBannerCarousel> {
             onPageChanged: (idx) => setState(() => _activeIndex = idx),
             itemBuilder: (context, idx) {
               final slide = _slides[idx];
+              final isDark = Theme.of(context).brightness == Brightness.dark;
+              final onSurface = Theme.of(context).colorScheme.onSurface;
+              final subColor = Theme.of(context).textTheme.bodySmall?.color ??
+                  AppColors.textSecondary;
               return Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: LiquidGlassContainer(
                   borderRadius: 24,
                   blurSigma: 20,
-                  tintColor: slide.tintColor,
+                  tintColor: isDark ? const Color(0xFF1C1C22) : slide.tintColor,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 18,
                     vertical: 14,
@@ -1093,8 +1104,8 @@ class _PromoBannerCarouselState extends State<_PromoBannerCarousel> {
                               slide.title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: AppColors.textPrimary,
+                              style: TextStyle(
+                                color: onSurface,
                                 fontSize: 19,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: -0.4,
@@ -1105,8 +1116,8 @@ class _PromoBannerCarouselState extends State<_PromoBannerCarousel> {
                               slide.subtitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: AppColors.textSecondary,
+                              style: TextStyle(
+                                color: subColor,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -1162,10 +1173,15 @@ class _PromoBannerCarouselState extends State<_PromoBannerCarousel> {
                         width: 78,
                         height: 88,
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.85),
+                          color: (isDark
+                                  ? const Color(0xFF2C2C2E)
+                                  : Colors.white)
+                              .withValues(alpha: 0.85),
                           borderRadius: BorderRadius.circular(18),
                           border: Border.all(
-                            color: Colors.white,
+                            color: isDark
+                                ? Colors.white.withValues(alpha: 0.18)
+                                : Colors.white,
                             width: 1.4,
                           ),
                           boxShadow: [

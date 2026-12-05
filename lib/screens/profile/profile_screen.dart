@@ -864,7 +864,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
             LiquidGlassContainer(
               borderRadius: 20,
               blurSigma: 18,
-              tintColor: const Color(0xFFFEF2F2),
+              tintColor: Theme.of(context).brightness == Brightness.dark
+                  ? const Color(0xFF3A1518)
+                  : const Color(0xFFFEF2F2),
               child: Material(
                 color: Colors.transparent,
                 borderRadius: BorderRadius.circular(20),

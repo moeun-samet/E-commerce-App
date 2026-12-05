@@ -160,9 +160,9 @@ class AppTheme {
       'Roboto',
       'sans-serif',
     ];
-    const darkSurface = Color(0xFF141417);
-    const darkTextPrimary = Color(0xFFF4F4F5);
-    const darkTextSecondary = Color(0xFFA1A1AA);
+    const darkSurface = Color(0xFF1C1C1E);
+    const darkTextPrimary = Color(0xFFFFFFFF);
+    const darkTextSecondary = Color(0xFFAEAEB2);
 
     return ThemeData(
       useMaterial3: true,
@@ -223,7 +223,10 @@ class AppTheme {
         surface: darkSurface,
         error: AppColors.danger,
       ),
-      scaffoldBackgroundColor: const Color(0xFF09090B),
+      scaffoldBackgroundColor: const Color(0xFF000000),
+      dividerTheme: DividerThemeData(
+        color: Colors.white.withValues(alpha: 0.10),
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: const Color(0xFF18181C).withValues(alpha: 0.56),
         foregroundColor: darkTextPrimary,

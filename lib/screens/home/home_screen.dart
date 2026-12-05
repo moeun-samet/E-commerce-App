@@ -181,19 +181,19 @@ class _HomeScreenState extends State<HomeScreen> {
                                     color: (Theme.of(context).brightness ==
                                                 Brightness.dark
                                             ? const Color(0xFF1C1C22)
-                                            : const Color(0xFFE5E7EB))
+                                            : Colors.white)
                                         .withValues(
                                             alpha: Theme.of(context)
                                                         .brightness ==
                                                     Brightness.dark
                                                 ? ((_isDraggingNav ||
                                                         _isPressingNav)
-                                                    ? 0.82
-                                                    : 0.68)
+                                                    ? 0.72
+                                                    : 0.54)
                                                 : ((_isDraggingNav ||
                                                         _isPressingNav)
-                                                    ? 0.42
-                                                    : 0.34)),
+                                                    ? 0.24
+                                                    : 0.14)),
                                     borderRadius: BorderRadius.circular(28),
                                     border: Border.all(
                                       color: Colors.white.withValues(

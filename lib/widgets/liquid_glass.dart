@@ -436,7 +436,9 @@ class _LiquidGlassShaderBarState extends State<LiquidGlassShaderBar> {
       shader.setFloat(8, isDark ? 1.0 : 0.0);
       filter = ImageFilter.shader(shader);
     } else {
-      filter = ImageFilter.blur(sigmaX: 28, sigmaY: 28);
+      // Light blur keeps cards/text crisp and recognizable behind the glass,
+      // matching the mobile GLSL lens shader's micro-softening.
+      filter = ImageFilter.blur(sigmaX: 7, sigmaY: 7);
     }
 
     return Container(
@@ -479,12 +481,12 @@ class _LiquidGlassShaderBarState extends State<LiquidGlassShaderBar> {
                   end: Alignment.bottomRight,
                   colors: isDark
                       ? [
-                          const Color(0xFF09090B).withValues(alpha: 0.58),
-                          const Color(0xFF040406).withValues(alpha: 0.38),
+                          const Color(0xFF09090B).withValues(alpha: 0.48),
+                          const Color(0xFF040406).withValues(alpha: 0.30),
                         ]
                       : [
-                          Colors.white.withValues(alpha: 0.22),
-                          Colors.white.withValues(alpha: 0.10),
+                          Colors.white.withValues(alpha: 0.16),
+                          Colors.white.withValues(alpha: 0.06),
                         ],
                 ),
                 borderRadius: BorderRadius.circular(widget.borderRadius),
@@ -524,17 +526,17 @@ class _WebLiquidGlassPainter extends CustomPainter {
       Radius.circular(borderRadius),
     );
 
-    // Top specular glass sheen across the dock
+    // Top specular glass sheen across the dock (kept subtle so content stays clear)
     final sheenPaint = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [
-          Colors.white.withValues(alpha: isDark ? 0.12 : 0.42),
+          Colors.white.withValues(alpha: isDark ? 0.10 : 0.18),
           Colors.white.withValues(alpha: 0.0),
-          Colors.white.withValues(alpha: isDark ? 0.04 : 0.14),
+          Colors.white.withValues(alpha: isDark ? 0.04 : 0.08),
         ],
-        stops: const [0.0, 0.48, 1.0],
+        stops: const [0.0, 0.45, 1.0],
       ).createShader(Offset.zero & size);
     canvas.drawRRect(outerRRect, sheenPaint);
 

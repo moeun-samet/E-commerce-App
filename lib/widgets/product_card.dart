@@ -3,6 +3,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import '../core/constants/app_colors.dart';
 import '../models/product_model.dart';
 import '../state/cart_controller.dart';
+import 'liquid_glass.dart';
 
 class ProductCard extends StatefulWidget {
   final Product product;
@@ -44,30 +45,29 @@ class _ProductCardState extends State<ProductCard> {
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(24),
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: isDark
-                    ? [
-                        const Color(0xFF0C0C0F).withValues(alpha: 0.88),
-                        const Color(0xFF060608).withValues(alpha: 0.72),
-                      ]
-                    : [
-                        Colors.white.withValues(alpha: 0.54),
-                        Colors.white.withValues(alpha: 0.30),
-                      ],
-              ),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.12)
-                    : Colors.white.withValues(alpha: 0.94),
-                width: 1.2,
-              ),
+          child: CustomPaint(
+            foregroundPainter: LiquidCardDropletPainter(
+              borderRadius: 24,
+              isDark: isDark,
             ),
-            child: Material(
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: isDark
+                      ? [
+                          const Color(0xFF0C0C0F).withValues(alpha: 0.88),
+                          const Color(0xFF060608).withValues(alpha: 0.72),
+                        ]
+                      : [
+                          Colors.white.withValues(alpha: 0.64),
+                          const Color(0xFFF0F9FF).withValues(alpha: 0.42),
+                        ],
+                ),
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Material(
               color: Colors.transparent,
               child: InkWell(
                 borderRadius: BorderRadius.circular(24),
@@ -271,6 +271,7 @@ class _ProductCardState extends State<ProductCard> {
           ],
         ),
               ),
+            ),
             ),
           ),
         ),

@@ -40,10 +40,10 @@ class LiquidGlassContainer extends StatelessWidget {
             blurRadius: 24,
             offset: const Offset(0, 8),
           ),
-          BoxShadow(
-            color: const Color(0x0A0A84FF),
+          const BoxShadow(
+            color: Color(0x0A0A84FF),
             blurRadius: 12,
-            offset: const Offset(0, 2),
+            offset: Offset(0, 2),
           ),
         ],
       ),
@@ -51,40 +51,102 @@ class LiquidGlassContainer extends StatelessWidget {
         borderRadius: BorderRadius.circular(borderRadius),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
-          child: Container(
-            height: height,
-            width: width,
-            padding: padding,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                stops: const [0.0, 0.45, 1.0],
-                colors: isDark && tintColor == null
-                    ? [
-                        baseTint.withValues(alpha: 0.82),
-                        baseTint.withValues(alpha: 0.68),
-                        baseTint.withValues(alpha: 0.58),
-                      ]
-                    : [
-                        baseTint.withValues(alpha: 0.48),
-                        baseTint.withValues(alpha: 0.30),
-                        baseTint.withValues(alpha: 0.20),
-                      ],
-              ),
-              borderRadius: BorderRadius.circular(borderRadius),
-              border: Border.all(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.12)
-                    : Colors.white.withValues(alpha: 0.92),
-                width: 1.2,
-              ),
+          child: CustomPaint(
+            painter: LiquidCardDropletPainter(
+              borderRadius: borderRadius,
+              isDark: isDark,
             ),
-            child: child,
+            child: Container(
+              height: height,
+              width: width,
+              padding: padding,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  stops: const [0.0, 0.45, 1.0],
+                  colors: isDark && tintColor == null
+                      ? [
+                          baseTint.withValues(alpha: 0.80),
+                          baseTint.withValues(alpha: 0.66),
+                          baseTint.withValues(alpha: 0.56),
+                        ]
+                      : [
+                          baseTint.withValues(alpha: 0.58),
+                          baseTint.withValues(alpha: 0.36),
+                          baseTint.withValues(alpha: 0.24),
+                        ],
+                ),
+                borderRadius: BorderRadius.circular(borderRadius),
+              ),
+              child: child,
+            ),
           ),
         ),
       ),
     );
+  }
+}
+
+class LiquidCardDropletPainter extends CustomPainter {
+  final double borderRadius;
+  final bool isDark;
+
+  const LiquidCardDropletPainter({
+    required this.borderRadius,
+    required this.isDark,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rrect = RRect.fromRectAndRadius(rect, Radius.circular(borderRadius));
+
+    canvas.save();
+    canvas.clipRRect(rrect);
+
+    // Subtle 3D top specular dome + bottom cool caustic depth
+    final domePaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: isDark
+            ? [
+                Colors.white.withValues(alpha: 0.10),
+                Colors.transparent,
+                const Color(0xFF38BDF8).withValues(alpha: 0.06),
+              ]
+            : [
+                Colors.white.withValues(alpha: 0.45),
+                Colors.transparent,
+                const Color(0xFFBAE6FD).withValues(alpha: 0.16),
+              ],
+        stops: const [0.0, 0.35, 1.0],
+      ).createShader(rect);
+    canvas.drawRRect(rrect, domePaint);
+
+    // Sculpted 3D inner bevel rim
+    final rimPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Colors.white.withValues(alpha: isDark ? 0.22 : 0.94),
+          const Color(0xFF7DD3FC).withValues(alpha: isDark ? 0.12 : 0.32),
+          Colors.white.withValues(alpha: isDark ? 0.08 : 0.50),
+        ],
+      ).createShader(rect);
+    canvas.drawRRect(rrect.deflate(0.7), rimPaint);
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(LiquidCardDropletPainter oldDelegate) {
+    return oldDelegate.borderRadius != borderRadius ||
+        oldDelegate.isDark != isDark;
   }
 }
 

@@ -860,10 +860,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   'ព័ត៌មានផ្ទាល់ខ្លួន និងការដឹកជញ្ជូន',
                   'Personal & Delivery Info',
                 ),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary,
+                  color: AppColors.textSecondaryOf(context),
                 ),
               ),
             ),
@@ -1024,10 +1024,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               padding: const EdgeInsets.only(left: 6, bottom: 8),
               child: Text(
                 tr('ការកំណត់ និងជំនួយ', 'Preferences & Support'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary,
+                  color: AppColors.textSecondaryOf(context),
                 ),
               ),
             ),
@@ -1198,15 +1198,15 @@ class _ProfileStat extends StatelessWidget {
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w800,
-              color: valueColor ?? AppColors.textPrimary,
+              color: valueColor ?? AppColors.textPrimaryOf(context),
             ),
           ),
           const SizedBox(height: 2),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
-              color: AppColors.textSecondary,
+              color: AppColors.textSecondaryOf(context),
             ),
           ),
         ],
@@ -1254,10 +1254,10 @@ class _ProfileTile extends StatelessWidget {
         width: 38,
         height: 38,
         decoration: BoxDecoration(
-          color: AppColors.primary.withValues(alpha: 0.12),
+          color: AppColors.primaryOf(context).withValues(alpha: 0.14),
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Icon(icon, color: AppColors.primary, size: 20),
+        child: Icon(icon, color: AppColors.primaryOf(context), size: 20),
       ),
       title: Text(
         title,

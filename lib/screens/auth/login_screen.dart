@@ -4,10 +4,13 @@ import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/network/api_client.dart';
+import '../../core/storage/storage_service.dart';
 import '../../state/auth_controller.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
 import '../../widgets/liquid_glass.dart';
+import '../../widgets/server_status_pill.dart';
 import '../role_home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -171,6 +174,188 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  void _showServerConfigModal() {
+    final controller = TextEditingController(text: ApiConstants.baseUrl);
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        var isCheckingConnection = false;
+        String? connectionMessage;
+        var connectionSucceeded = false;
+
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) => AlertDialog(
+            title: const Row(
+              children: [
+                Icon(Icons.dns_outlined, color: AppColors.primary, size: 22),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Server Connection (API URL)',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const ServerStatusPill(fullWidth: true),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'បញ្ចូលអាសយដ្ឋាន API Server:',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: controller,
+                    keyboardType: TextInputType.url,
+                    autocorrect: false,
+                    decoration: const InputDecoration(
+                      hintText: 'http://192.168.1.10:8000/api/v1',
+                      contentPadding:
+                          EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      ActionChip(
+                        label: const Text(
+                          'Render Cloud (Production)',
+                          style: TextStyle(fontSize: 11),
+                        ),
+                        onPressed: () {
+                          controller.text = ApiConstants.productionBaseUrl;
+                          setDialogState(() {
+                            connectionMessage = null;
+                            connectionSucceeded = false;
+                          });
+                        },
+                      ),
+                      ActionChip(
+                        label: const Text(
+                          'Android Emulator (10.0.2.2)',
+                          style: TextStyle(fontSize: 11),
+                        ),
+                        onPressed: () {
+                          controller.text = 'http://10.0.2.2:8000/api/v1';
+                          setDialogState(() {
+                            connectionMessage = null;
+                            connectionSucceeded = false;
+                          });
+                        },
+                      ),
+                    ],
+                  ),
+                  if (connectionMessage != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      connectionMessage!,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: connectionSucceeded
+                            ? AppColors.success
+                            : AppColors.danger,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed:
+                    isCheckingConnection ? null : () => Navigator.pop(ctx),
+                child: const Text('បោះបង់'),
+              ),
+              TextButton(
+                onPressed: isCheckingConnection
+                    ? null
+                    : () async {
+                        setDialogState(() {
+                          isCheckingConnection = true;
+                          connectionMessage = null;
+                          connectionSucceeded = false;
+                        });
+                        try {
+                          await ApiClient()
+                              .checkServerConnection(controller.text);
+                          setDialogState(() {
+                            connectionSucceeded = true;
+                            connectionMessage = 'ភ្ជាប់ទៅ Server បានជោគជ័យ';
+                          });
+                        } catch (error) {
+                          setDialogState(() {
+                            connectionMessage = error.toString();
+                          });
+                        } finally {
+                          setDialogState(() => isCheckingConnection = false);
+                        }
+                      },
+                child: Text(
+                  isCheckingConnection ? 'កំពុងសាក...' : 'សាកល្បង',
+                ),
+              ),
+              ElevatedButton(
+                onPressed: isCheckingConnection
+                    ? null
+                    : () async {
+                        final rawUrl = controller.text.trim();
+                        if (rawUrl.isEmpty) return;
+
+                        setDialogState(() {
+                          isCheckingConnection = true;
+                          connectionMessage = null;
+                          connectionSucceeded = false;
+                        });
+
+                        try {
+                          await ApiClient().checkServerConnection(rawUrl);
+                          final newUrl = ApiConstants.normalizeBaseUrl(rawUrl);
+                          ApiConstants.setFullBaseUrl(newUrl);
+                          final storage = await StorageService.getInstance();
+                          await storage.saveServerUrl(newUrl);
+                          if (!mounted || !ctx.mounted) return;
+                          Navigator.pop(ctx);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Server URL connected: $newUrl'),
+                              backgroundColor: AppColors.success,
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                        } catch (error) {
+                          setDialogState(() {
+                            connectionSucceeded = false;
+                            connectionMessage = error.toString();
+                          });
+                        } finally {
+                          if (ctx.mounted) {
+                            setDialogState(
+                              () => isCheckingConnection = false,
+                            );
+                          }
+                        }
+                      },
+                child: const Text('សាក និងរក្សាទុក'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final busy = _isLoading || _isGoogleLoading;
@@ -181,6 +366,17 @@ class _LoginScreenState extends State<LoginScreen> {
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: IconButton(
+                tooltip: 'កំណត់ Server',
+                icon: const Icon(Icons.tune_rounded,
+                    color: AppColors.textSecondary, size: 22),
+                onPressed: _showServerConfigModal,
+              ),
+            ),
+          ],
         ),
         body: SafeArea(
           top: false,

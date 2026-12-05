@@ -434,9 +434,12 @@ class _CartScreenState extends State<CartScreen> {
                 const SizedBox(height: 8),
                 TextButton(
                   onPressed: () => Navigator.pop(ctx, false),
-                  child: const Text(
+                  child: Text(
                     'បោះបង់',
-                    style: TextStyle(color: AppColors.textSecondary),
+                    style: TextStyle(
+                      color: AppColors.textPrimaryOf(ctx),
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],

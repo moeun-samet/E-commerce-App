@@ -921,69 +921,45 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             const SizedBox(height: 22),
 
-            // Compact Sign Out Pill Button
-            Center(
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(999),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: Theme.of(context).brightness == Brightness.dark
-                        ? [
-                            const Color(0xFFEF4444).withValues(alpha: 0.22),
-                            const Color(0xFFDC2626).withValues(alpha: 0.12),
-                          ]
-                        : [
-                            const Color(0xFFEF4444).withValues(alpha: 0.12),
-                            const Color(0xFFDC2626).withValues(alpha: 0.06),
-                          ],
-                  ),
-                  border: Border.all(
-                    color: const Color(0xFFEF4444).withValues(
-                      alpha: Theme.of(context).brightness == Brightness.dark
-                          ? 0.42
-                          : 0.30,
+            // Sign Out Tile (matches Settings card width, compact & clean)
+            LiquidGlassContainer(
+              borderRadius: 18,
+              blurSigma: 20,
+              child: Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(18),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: _handleLogout,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 13,
                     ),
-                    width: 1.1,
-                  ),
-                ),
-                child: Material(
-                  color: Colors.transparent,
-                  borderRadius: BorderRadius.circular(999),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(999),
-                    onTap: _handleLogout,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 10,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.logout_rounded,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.logout_rounded,
+                          color: Theme.of(context).brightness ==
+                                  Brightness.dark
+                              ? const Color(0xFFFCA5A5)
+                              : const Color(0xFFDC2626),
+                          size: 18,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          tr('ចាកចេញពីគណនី', 'Sign Out'),
+                          style: TextStyle(
                             color: Theme.of(context).brightness ==
                                     Brightness.dark
                                 ? const Color(0xFFFCA5A5)
                                 : const Color(0xFFDC2626),
-                            size: 17,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
                           ),
-                          const SizedBox(width: 8),
-                          Text(
-                            tr('ចាកចេញពីគណនី', 'Sign Out'),
-                            style: TextStyle(
-                              color: Theme.of(context).brightness ==
-                                      Brightness.dark
-                                  ? const Color(0xFFFCA5A5)
-                                  : const Color(0xFFDC2626),
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),

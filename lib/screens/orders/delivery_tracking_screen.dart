@@ -34,8 +34,6 @@ class _DeliveryTrackingScreenState extends State<DeliveryTrackingScreen> {
   String? _errorMessage;
   bool _isLoading = true;
   bool _mapReady = false;
-  String? _previousStatus;
-  bool _hasPlayedDeliveredAlert = false;
 
   @override
   void initState() {
@@ -58,21 +56,15 @@ class _DeliveryTrackingScreenState extends State<DeliveryTrackingScreen> {
       final data = await _orderService.getDeliveryTracking(widget.orderId);
       if (mounted) {
         final nextStatus = data?.status.toUpperCase() ?? '';
-        final justDelivered = nextStatus == 'DELIVERED' &&
-            _previousStatus != null &&
-            _previousStatus != 'DELIVERED' &&
-            !_hasPlayedDeliveredAlert;
-        if (nextStatus.isNotEmpty) {
-          _previousStatus = nextStatus;
-        }
+        final shouldAlertDelivered = nextStatus == 'DELIVERED' &&
+            DeliveryAlertService.markNotifiedIfNew(widget.orderId);
 
         setState(() {
           _tracking = data;
           _errorMessage = null;
           _isLoading = false;
         });
-        if (justDelivered) {
-          _hasPlayedDeliveredAlert = true;
+        if (shouldAlertDelivered) {
           unawaited(DeliveryAlertService.playDeliveredAlert());
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -477,6 +469,15 @@ class _DeliveryTrackingScreenState extends State<DeliveryTrackingScreen> {
       appBar: LiquidGlassAppBar(
         title: Text('តាមដានការដឹក #${widget.orderId}'),
         actions: [
+          if (_tracking?.status.toUpperCase() == 'DELIVERED')
+            IconButton(
+              icon: const Icon(Icons.notifications_active_outlined),
+              tooltip: AppSettingsController.instance.tr(
+                'សាកសំឡេងជូនដំណឹង',
+                'Play delivered alert',
+              ),
+              onPressed: DeliveryAlertService.playDeliveredAlert,
+            ),
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: _fetchStatus,

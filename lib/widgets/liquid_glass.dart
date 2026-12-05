@@ -400,10 +400,6 @@ class _LiquidGlassShaderBarState extends State<LiquidGlassShaderBar> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    // Use ImageFilter.blur + _WebLiquidGlassPainter consistently across all
-    // renderers (Vulkan, OpenGLES Impeller on Android 12, iOS, and Web) to
-    // avoid flipped BackdropFilter uTexture sampling bugs on OpenGLES Impeller.
-    final filter = ImageFilter.blur(sigmaX: 1.5, sigmaY: 1.5);
 
     return Container(
       height: widget.height,
@@ -426,35 +422,32 @@ class _LiquidGlassShaderBarState extends State<LiquidGlassShaderBar> {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(widget.borderRadius),
-        child: BackdropFilter(
-          filter: filter,
-          child: CustomPaint(
-            painter: _WebLiquidGlassPainter(
-              pillRect: widget.pillRect,
-              borderRadius: widget.borderRadius,
-              isDragging: widget.isDragging,
-              isDark: isDark,
-            ),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: isDark
-                      ? [
-                          const Color(0xFF09090B).withValues(alpha: 0.16),
-                          const Color(0xFF040406).withValues(alpha: 0.08),
-                        ]
-                      : [
-                          Colors.white.withValues(alpha: 0.03),
-                          Colors.white.withValues(alpha: 0.01),
-                        ],
-                ),
-                borderRadius: BorderRadius.circular(widget.borderRadius),
+        child: CustomPaint(
+          painter: _WebLiquidGlassPainter(
+            pillRect: widget.pillRect,
+            borderRadius: widget.borderRadius,
+            isDragging: widget.isDragging,
+            isDark: isDark,
+          ),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: isDark
+                    ? [
+                        const Color(0xFF09090B).withValues(alpha: 0.42),
+                        const Color(0xFF040406).withValues(alpha: 0.28),
+                      ]
+                    : [
+                        Colors.white.withValues(alpha: 0.24),
+                        Colors.white.withValues(alpha: 0.10),
+                      ],
               ),
-              child: widget.child,
+              borderRadius: BorderRadius.circular(widget.borderRadius),
             ),
+            child: widget.child,
           ),
         ),
       ),

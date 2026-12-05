@@ -568,20 +568,20 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
                       Expanded(
                         child: Text(
                           product.name,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 19,
                             fontWeight: FontWeight.w800,
-                            color: AppColors.textPrimary,
+                            color: AppColors.textPrimaryOf(context),
                           ),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Text(
                         product.formattedPrice,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w900,
-                          color: AppColors.primary,
+                          color: AppColors.primaryOf(context),
                         ),
                       ),
                     ],
@@ -590,9 +590,9 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
                     const SizedBox(height: 6),
                     Text(
                       product.description,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
-                        color: AppColors.textSecondary,
+                        color: AppColors.textSecondaryOf(context),
                         height: 1.45,
                       ),
                     ),
@@ -897,11 +897,11 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'មុខទំនិញពេញនិយម (${_products.length})',
-                      style: const TextStyle(
+                      '${tr('មុខទំនិញពេញនិយម', 'Popular Items')} (${_products.length})',
+                      style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary),
+                          color: AppColors.textPrimaryOf(context)),
                     ),
                     if (_selectedCategory != 'All')
                       TextButton(

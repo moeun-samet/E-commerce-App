@@ -912,19 +912,19 @@ class _CartScreenState extends State<CartScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
+                            Text(
                               'ទឹកប្រាក់សរុប (Total Amount):',
                               style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
-                                  color: AppColors.textPrimary),
+                                  color: AppColors.textPrimaryOf(context)),
                             ),
                             Text(
                               '\$${cart.grandTotal.toStringAsFixed(2)}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w900,
-                                  color: AppColors.primary),
+                                  color: AppColors.primaryOf(context)),
                             ),
                           ],
                         ),
@@ -973,6 +973,8 @@ class _PaymentOptionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+    final primary = AppColors.primaryOf(context);
     return InkWell(
       borderRadius: BorderRadius.circular(16),
       onTap: onTap,
@@ -981,13 +983,14 @@ class _PaymentOptionTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           color: selected
-              ? AppColors.primary.withValues(alpha: 0.08)
-              : Colors.white.withValues(alpha: 0.55),
+              ? primary.withValues(alpha: isDark ? 0.16 : 0.08)
+              : (isDark ? const Color(0xFF141418) : Colors.white)
+                  .withValues(alpha: isDark ? 0.72 : 0.55),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: selected
-                ? AppColors.primary
-                : Colors.white.withValues(alpha: 0.9),
+                ? primary
+                : Colors.white.withValues(alpha: isDark ? 0.14 : 0.9),
             width: selected ? 1.4 : 1.1,
           ),
         ),
@@ -998,13 +1001,13 @@ class _PaymentOptionTile extends StatelessWidget {
               height: 38,
               decoration: BoxDecoration(
                 color: selected
-                    ? AppColors.primary
-                    : AppColors.primary.withValues(alpha: 0.10),
+                    ? primary
+                    : primary.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
                 icon,
-                color: selected ? Colors.white : AppColors.primary,
+                color: selected ? Colors.white : primary,
                 size: 20,
               ),
             ),
@@ -1015,17 +1018,17 @@ class _PaymentOptionTile extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                      color: AppColors.textPrimaryOf(context),
                     ),
                   ),
                   Text(
                     subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
-                      color: AppColors.textSecondary,
+                      color: AppColors.textSecondaryOf(context),
                     ),
                   ),
                 ],
@@ -1035,7 +1038,7 @@ class _PaymentOptionTile extends StatelessWidget {
               selected
                   ? Icons.radio_button_checked_rounded
                   : Icons.radio_button_off_rounded,
-              color: selected ? AppColors.primary : AppColors.textMuted,
+              color: selected ? primary : AppColors.textMutedOf(context),
               size: 20,
             ),
           ],

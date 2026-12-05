@@ -167,10 +167,10 @@ class _ProductCardState extends State<ProductCard> {
                 children: [
                   Text(
                     product.category.toUpperCase(),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.primary,
+                      color: AppColors.primaryOf(context),
                       letterSpacing: 0.5,
                     ),
                     maxLines: 1,
@@ -199,18 +199,18 @@ class _ProductCardState extends State<ProductCard> {
                         children: [
                           Text(
                             product.formattedPrice,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w900,
-                              color: AppColors.primary,
+                              color: AppColors.primaryOf(context),
                             ),
                           ),
                           if (product.hasDiscount)
                             Text(
                               product.formattedOriginalPrice,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 10,
-                                color: AppColors.textMuted,
+                                color: AppColors.textMutedOf(context),
                                 decoration: TextDecoration.lineThrough,
                               ),
                             ),
@@ -220,7 +220,9 @@ class _ProductCardState extends State<ProductCard> {
                       // Quick Add to Cart button
                       Material(
                         color: product.inStock
-                            ? AppColors.primary
+                            ? (isDark
+                                ? const Color(0xFF0A84FF)
+                                : AppColors.primary)
                             : const Color(0xFFCBD5E1),
                         borderRadius: BorderRadius.circular(10),
                         child: InkWell(

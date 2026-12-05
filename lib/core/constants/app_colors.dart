@@ -33,4 +33,19 @@ class AppColors {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
+
+  static bool isDark(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark;
+
+  static Color primaryOf(BuildContext context) =>
+      isDark(context) ? const Color(0xFF38BDF8) : primary;
+
+  static Color textPrimaryOf(BuildContext context) =>
+      isDark(context) ? Colors.white : textPrimary;
+
+  static Color textSecondaryOf(BuildContext context) =>
+      isDark(context) ? const Color(0xFFD1D5DB) : textSecondary;
+
+  static Color textMutedOf(BuildContext context) =>
+      isDark(context) ? const Color(0xFF9CA3AF) : textMuted;
 }

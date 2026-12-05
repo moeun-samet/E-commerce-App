@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/storage/storage_service.dart';
+import '../../state/animation_settings_controller.dart';
 import '../../state/auth_controller.dart';
 import '../../widgets/liquid_glass.dart';
 import '../auth/login_screen.dart';
@@ -68,7 +69,10 @@ class _SplashScreenState extends State<SplashScreen>
       }
     }
 
-    await AuthController.instance.initialize();
+    await Future.wait([
+      AuthController.instance.initialize(),
+      AnimationSettingsController.instance.initialize(),
+    ]);
     if (!mounted) return;
 
     final completer = Completer<void>();

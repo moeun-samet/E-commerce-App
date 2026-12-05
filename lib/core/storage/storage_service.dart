@@ -25,6 +25,7 @@ class StorageService {
   static const String keyDeliveryNote = 'omni_delivery_note';
   static const String keyDeliveryLatitude = 'omni_delivery_latitude';
   static const String keyDeliveryLongitude = 'omni_delivery_longitude';
+  static const String keyAnimationSpeed = 'omni_animation_speed';
 
   // Token Management
   Future<bool> saveToken(String token) async {
@@ -141,6 +142,15 @@ class StorageService {
 
   String? getSelectedBranch() {
     return _prefs?.getString(keySelectedBranch);
+  }
+
+  // Animation Speed Multiplier (0.5x - 2.5x)
+  Future<bool> saveAnimationSpeed(double speed) async {
+    return await _prefs?.setDouble(keyAnimationSpeed, speed) ?? false;
+  }
+
+  double? getAnimationSpeed() {
+    return _prefs?.getDouble(keyAnimationSpeed);
   }
 
   // Full Logout

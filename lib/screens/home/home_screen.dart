@@ -27,19 +27,37 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _currentNavIndex = 0;
 
+  static const List<Widget> _tabs = [
+    _HomeFeedView(),
+    OrdersScreen(),
+    CartScreen(),
+    ProfileScreen(),
+  ];
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       extendBody: true,
       body: LiquidGlassBackdrop(
-        child: IndexedStack(
-          index: _currentNavIndex,
-          children: const [
-            _HomeFeedView(),
-            OrdersScreen(),
-            CartScreen(),
-            ProfileScreen(),
-          ],
+        child: Stack(
+          fit: StackFit.expand,
+          children: List.generate(_tabs.length, (index) {
+            final active = _currentNavIndex == index;
+            return IgnorePointer(
+              ignoring: !active,
+              child: AnimatedOpacity(
+                opacity: active ? 1.0 : 0.0,
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+                child: AnimatedScale(
+                  scale: active ? 1.0 : 0.97,
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeOutCubic,
+                  child: _tabs[index],
+                ),
+              ),
+            );
+          }),
         ),
       ),
       bottomNavigationBar: ListenableBuilder(
@@ -834,9 +852,12 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
                   delegate: SliverChildBuilderDelegate(
                     (context, index) {
                       final product = _products[index];
-                      return ProductCard(
-                        product: product,
-                        onTap: () => _showProductDetailSheet(product),
+                      return LiquidGlassEntrance(
+                        index: index % 6,
+                        child: ProductCard(
+                          product: product,
+                          onTap: () => _showProductDetailSheet(product),
+                        ),
                       );
                     },
                     childCount: _products.length,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/storage/storage_service.dart';
+import '../../state/animation_settings_controller.dart';
 import '../../state/auth_controller.dart';
 import '../../state/cart_controller.dart';
 import '../../widgets/liquid_glass.dart';
@@ -210,6 +211,236 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: const Text('រក្សាទុក'),
           ),
         ],
+      ),
+    );
+  }
+
+  void _showAnimationSpeedSheet() {
+    bool previewRight = false;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          return ListenableBuilder(
+            listenable: AnimationSettingsController.instance,
+            builder: (context, _) {
+              final ctrl = AnimationSettingsController.instance;
+              final speed = ctrl.speedMultiplier;
+              const presets = [
+                ('យឺត', 0.6),
+                ('ធម្មតា', 1.0),
+                ('លឿន', 1.5),
+                ('លឿនបំផុត', 2.0),
+              ];
+
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                child: LiquidGlassContainer(
+                  borderRadius: 28,
+                  blurSigma: 24,
+                  padding: const EdgeInsets.all(20),
+                  child: SafeArea(
+                    top: false,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 40,
+                            height: 4,
+                            margin: const EdgeInsets.only(bottom: 14),
+                            decoration: BoxDecoration(
+                              color: AppColors.textMuted.withValues(alpha: 0.4),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                        ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'ល្បឿនចលនាកម្មវិធី',
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.primary.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Text(
+                                ctrl.speedLabelKhmer,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'កែសម្រួលល្បឿនពេលបើក-បិទទំព័រ និងចលនាទូទាំងកម្មវិធី',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Live interactive speed preview
+                        GestureDetector(
+                          onTap: () =>
+                              setSheetState(() => previewRight = !previewRight),
+                          child: Container(
+                            height: 52,
+                            padding: const EdgeInsets.all(5),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.9),
+                              ),
+                            ),
+                            child: AnimatedAlign(
+                              alignment: previewRight
+                                  ? Alignment.centerRight
+                                  : Alignment.centerLeft,
+                              duration: const Duration(milliseconds: 420),
+                              curve: Curves.easeOutBack,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primary,
+                                  borderRadius: BorderRadius.circular(14),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: AppColors.primary
+                                          .withValues(alpha: 0.30),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.play_arrow_rounded,
+                                        color: Colors.white, size: 16),
+                                    SizedBox(width: 4),
+                                    Text(
+                                      'ចុចសាកល្បង',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Preset chips
+                        Row(
+                          children: presets.map((preset) {
+                            final selected =
+                                (speed - preset.$2).abs() < 0.08;
+                            return Expanded(
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 3),
+                                child: GestureDetector(
+                                  onTap: () {
+                                    ctrl.setSpeedMultiplier(preset.$2);
+                                    setSheetState(
+                                        () => previewRight = !previewRight);
+                                  },
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 200),
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 10),
+                                    decoration: BoxDecoration(
+                                      color: selected
+                                          ? AppColors.primary
+                                          : Colors.white
+                                              .withValues(alpha: 0.72),
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: selected
+                                            ? AppColors.primary
+                                            : Colors.white,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      preset.$1,
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: selected
+                                            ? Colors.white
+                                            : AppColors.textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                        const SizedBox(height: 10),
+
+                        // Fine-grained slider
+                        Row(
+                          children: [
+                            const Text('0.5x',
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.textSecondary)),
+                            Expanded(
+                              child: Slider(
+                                value: speed,
+                                min: AnimationSettingsController.minSpeed,
+                                max: AnimationSettingsController.maxSpeed,
+                                divisions: 20,
+                                activeColor: AppColors.primary,
+                                onChanged: (val) =>
+                                    ctrl.setSpeedMultiplier(val),
+                                onChangeEnd: (_) => setSheetState(
+                                    () => previewRight = !previewRight),
+                              ),
+                            ),
+                            const Text('2.5x',
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.textSecondary)),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          );
+        },
       ),
     );
   }
@@ -478,6 +709,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Column(
                 children: [
+                  ListenableBuilder(
+                    listenable: AnimationSettingsController.instance,
+                    builder: (context, _) {
+                      return _ProfileTile(
+                        icon: Icons.speed_rounded,
+                        title: 'ល្បឿនចលនាកម្មវិធី',
+                        subtitle:
+                            AnimationSettingsController.instance.speedLabelKhmer,
+                        onTap: _showAnimationSpeedSheet,
+                        showChevron: true,
+                      );
+                    },
+                  ),
+                  Divider(
+                      height: 1,
+                      indent: 56,
+                      color: AppColors.border.withValues(alpha: 0.5)),
                   const _ProfileTile(
                     icon: Icons.language_rounded,
                     title: 'ភាសា (Language)',

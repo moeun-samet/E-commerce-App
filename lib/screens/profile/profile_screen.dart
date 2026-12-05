@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../core/constants/api_constants.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/storage/storage_service.dart';
 import '../../models/discount_card_model.dart';
@@ -160,79 +159,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx),
             child: const Text('យល់ព្រម'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showServerModal() {
-    final controller = TextEditingController(text: ApiConstants.baseUrl);
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('កំណត់ Server URL',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'ផ្លាស់ប្តូរអាសយដ្ឋាន API Server សម្រាប់ការតភ្ជាប់:',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: controller,
-              decoration: const InputDecoration(
-                hintText: 'https://...',
-                contentPadding:
-                    EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 6,
-              children: [
-                ActionChip(
-                  label:
-                      const Text('Production', style: TextStyle(fontSize: 11)),
-                  onPressed: () =>
-                      controller.text = ApiConstants.productionBaseUrl,
-                ),
-                ActionChip(
-                  label: const Text('Android (10.0.2.2)',
-                      style: TextStyle(fontSize: 11)),
-                  onPressed: () =>
-                      controller.text = 'http://10.0.2.2:8000/api/v1',
-                ),
-              ],
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('បោះបង់'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final newUrl = controller.text.trim();
-              if (newUrl.isNotEmpty) {
-                ApiConstants.setFullBaseUrl(newUrl);
-                final storage = await StorageService.getInstance();
-                await storage.saveServerUrl(newUrl);
-                if (!mounted) return;
-                if (ctx.mounted) Navigator.pop(ctx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Server URL updated: $newUrl'),
-                    backgroundColor: AppColors.success,
-                  ),
-                );
-              }
-            },
-            child: const Text('រក្សាទុក'),
           ),
         ],
       ),
@@ -590,14 +516,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           backgroundColor: Colors.transparent,
           appBar: LiquidGlassAppBar(
             title: Text(tr('គណនីរបស់ខ្ញុំ', 'My Profile')),
-            actions: [
-              IconButton(
-                tooltip: tr('កំណត់ការតភ្ជាប់', 'Server Settings'),
-                icon: const Icon(Icons.tune_rounded,
-                    color: AppColors.textSecondary, size: 22),
-                onPressed: _showServerModal,
-              ),
-            ],
           ),
       body: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
@@ -960,33 +878,77 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             const SizedBox(height: 22),
 
-            // Sign Out Glass Button
-            LiquidGlassContainer(
-              borderRadius: 20,
-              blurSigma: 18,
-              tintColor: Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFF3A1518)
-                  : const Color(0xFFFEF2F2),
+            // Sign Out Pill Button
+            Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: Theme.of(context).brightness == Brightness.dark
+                      ? [
+                          const Color(0xFFEF4444).withValues(alpha: 0.22),
+                          const Color(0xFFDC2626).withValues(alpha: 0.12),
+                        ]
+                      : [
+                          const Color(0xFFEF4444).withValues(alpha: 0.12),
+                          const Color(0xFFDC2626).withValues(alpha: 0.06),
+                        ],
+                ),
+                border: Border.all(
+                  color: const Color(0xFFEF4444).withValues(
+                    alpha: Theme.of(context).brightness == Brightness.dark
+                        ? 0.42
+                        : 0.30,
+                  ),
+                  width: 1.2,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFFEF4444).withValues(alpha: 0.12),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
               child: Material(
                 color: Colors.transparent,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(22),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(22),
                   onTap: _handleLogout,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 15),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 14,
+                    ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.logout_rounded,
-                            color: AppColors.danger, size: 20),
-                        const SizedBox(width: 8),
+                        Container(
+                          width: 30,
+                          height: 30,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Color(0xFFEF4444),
+                          ),
+                          child: const Icon(
+                            Icons.logout_rounded,
+                            color: Colors.white,
+                            size: 16,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
                         Text(
                           tr('ចាកចេញពីគណនី', 'Sign Out'),
-                          style: const TextStyle(
-                            color: AppColors.danger,
+                          style: TextStyle(
+                            color: Theme.of(context).brightness ==
+                                    Brightness.dark
+                                ? const Color(0xFFFCA5A5)
+                                : const Color(0xFFDC2626),
                             fontSize: 15,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.1,
                           ),
                         ),
                       ],

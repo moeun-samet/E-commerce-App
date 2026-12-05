@@ -192,42 +192,50 @@ class _HomeScreenState extends State<HomeScreen> {
                                         curve: Curves.easeOutBack,
                                 child: Container(
                                   decoration: BoxDecoration(
-                                    color: (Theme.of(context).brightness ==
-                                                Brightness.dark
-                                            ? const Color(0xFF1C1C22)
-                                            : Colors.white)
-                                        .withValues(
-                                            alpha: Theme.of(context)
-                                                        .brightness ==
-                                                    Brightness.dark
-                                                ? ((_isDraggingNav ||
-                                                        _isPressingNav)
-                                                    ? 0.72
-                                                    : 0.54)
-                                                : ((_isDraggingNav ||
-                                                        _isPressingNav)
-                                                    ? 0.24
-                                                    : 0.14)),
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: Theme.of(context).brightness ==
+                                              Brightness.dark
+                                          ? [
+                                              Colors.white.withValues(
+                                                  alpha: (_isDraggingNav ||
+                                                          _isPressingNav)
+                                                      ? 0.18
+                                                      : 0.11),
+                                              Colors.white.withValues(
+                                                  alpha: 0.04),
+                                            ]
+                                          : [
+                                              Colors.white.withValues(
+                                                  alpha: (_isDraggingNav ||
+                                                          _isPressingNav)
+                                                      ? 0.24
+                                                      : 0.14),
+                                              Colors.white.withValues(
+                                                  alpha: 0.04),
+                                            ],
+                                    ),
                                     borderRadius: BorderRadius.circular(28),
                                     border: Border.all(
                                       color: Colors.white.withValues(
                                           alpha: Theme.of(context).brightness ==
                                                   Brightness.dark
                                               ? 0.32
-                                              : 0.92),
-                                      width: 1.2,
+                                              : 0.95),
+                                      width: 1.3,
                                     ),
                                     boxShadow: [
                                       BoxShadow(
                                         color: Color((_isDraggingNav ||
                                                 _isPressingNav)
-                                            ? 0x260F172A
-                                            : 0x120F172A),
+                                            ? 0x200F172A
+                                            : 0x0E0F172A),
                                         blurRadius:
                                             (_isDraggingNav || _isPressingNav)
-                                                ? 18
-                                                : 10,
-                                        offset: const Offset(0, 4),
+                                                ? 16
+                                                : 8,
+                                        offset: const Offset(0, 3),
                                       ),
                                     ],
                                   ),
@@ -250,6 +258,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                     borderRadius: BorderRadius.circular(28),
                                     child: InkWell(
                                       borderRadius: BorderRadius.circular(28),
+                                      splashColor: Colors.transparent,
+                                      highlightColor: Colors.transparent,
+                                      hoverColor: Colors.transparent,
                                       onTap: () => setState(() {
                                         _isDraggingNav = false;
                                         _isPressingNav = false;

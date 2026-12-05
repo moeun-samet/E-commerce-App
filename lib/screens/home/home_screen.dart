@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../../core/constants/app_colors.dart';
 import '../../models/branch_model.dart';
 import '../../models/category_model.dart';
@@ -1038,7 +1037,7 @@ class _PromoBannerCarouselState extends State<_PromoBannerCarousel> {
     _PromoBannerData(
       eyebrow: 'សេវាដឹកជញ្ជូនរហ័ស',
       title: 'ដឹកជញ្ជូនឥតគិតថ្លៃ',
-      subtitle: 'បញ្ចូលកូដពេលទូទាត់ប្រាក់',
+      subtitle: 'ជ្រើសរើសកាតក្នុងគណនីពេលទូទាត់ប្រាក់',
       code: 'FREESHIP',
       badgeValue: 'FREE',
       badgeLabel: 'DELIVERY',
@@ -1054,18 +1053,6 @@ class _PromoBannerCarouselState extends State<_PromoBannerCarousel> {
   void dispose() {
     _pageController.dispose();
     super.dispose();
-  }
-
-  Future<void> _copyCode(String code) async {
-    await Clipboard.setData(ClipboardData(text: code));
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('បានចម្លងកូដ "$code" រួចរាល់'),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
-      ),
-    );
   }
 
   @override
@@ -1136,46 +1123,41 @@ class _PromoBannerCarouselState extends State<_PromoBannerCarousel> {
                               ),
                             ),
                             const SizedBox(height: 8),
-                            Material(
-                              color: Colors.transparent,
-                              child: InkWell(
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: slide.accentColor
+                                    .withValues(alpha: 0.10),
                                 borderRadius: BorderRadius.circular(10),
-                                onTap: () => _copyCode(slide.code),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 5,
+                                border: Border.all(
+                                  color: slide.accentColor
+                                      .withValues(alpha: 0.28),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.card_giftcard_rounded,
+                                    size: 13,
+                                    color: slide.accentColor,
                                   ),
-                                  decoration: BoxDecoration(
-                                    color: slide.accentColor
-                                        .withValues(alpha: 0.10),
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(
-                                      color: slide.accentColor
-                                          .withValues(alpha: 0.28),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    AppSettingsController.instance.tr(
+                                      'មានក្នុងកាតគណនី',
+                                      'In Account Cards',
+                                    ),
+                                    style: TextStyle(
+                                      color: slide.accentColor,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
                                     ),
                                   ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        slide.code,
-                                        style: TextStyle(
-                                          color: slide.accentColor,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w800,
-                                          letterSpacing: 0.6,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Icon(
-                                        Icons.copy_rounded,
-                                        size: 13,
-                                        color: slide.accentColor,
-                                      ),
-                                    ],
-                                  ),
-                                ),
+                                ],
                               ),
                             ),
                           ],

@@ -6,8 +6,11 @@ import 'package:latlong2/latlong.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/storage/storage_service.dart';
+import '../../models/discount_card_model.dart';
+import '../../services/discount_card_service.dart';
 import '../../services/order_service.dart';
 import '../../state/app_settings_controller.dart';
+import '../../state/auth_controller.dart';
 import '../../state/cart_controller.dart';
 import '../../utils/khqr_generator.dart';
 import '../../widgets/custom_button.dart';
@@ -30,22 +33,25 @@ class _CartScreenState extends State<CartScreen> {
   static const _legacyDemoPhone = '+855 12 888 999';
 
   final OrderService _orderService = OrderService();
+  final DiscountCardService _discountCardService = DiscountCardService();
 
   final _addressController = TextEditingController();
   final _phoneController = TextEditingController();
   final _noteController = TextEditingController();
-  final _promoController = TextEditingController();
 
   Timer? _deliveryInfoSaveTimer;
   LatLng? _deliveryLocation;
   String _paymentMethod = 'QR Code (KHQR)';
   bool _isPlacingOrder = false;
   bool _deliveryInfoSaveFailureReported = false;
+  List<DiscountCardModel> _myDiscountCards = const [];
+  bool _isLoadingDiscountCards = false;
 
   @override
   void initState() {
     super.initState();
     _loadSavedDeliveryInfo();
+    _loadMyDiscountCards();
   }
 
   @override
@@ -59,8 +65,33 @@ class _CartScreenState extends State<CartScreen> {
     _addressController.dispose();
     _phoneController.dispose();
     _noteController.dispose();
-    _promoController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadMyDiscountCards() async {
+    if (!AuthController.instance.isAuthenticated) {
+      if (mounted) {
+        setState(() {
+          _myDiscountCards = const [];
+          _isLoadingDiscountCards = false;
+        });
+      }
+      return;
+    }
+    if (mounted) {
+      setState(() => _isLoadingDiscountCards = true);
+    }
+    try {
+      final cards = await _discountCardService.getMyDiscountCards();
+      if (!mounted) return;
+      setState(() {
+        _myDiscountCards = cards;
+        _isLoadingDiscountCards = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isLoadingDiscountCards = false);
+    }
   }
 
   Future<void> _loadSavedDeliveryInfo() async {
@@ -208,6 +239,7 @@ class _CartScreenState extends State<CartScreen> {
 
       if (orderId != null) {
         cart.clearCart();
+        unawaited(_loadMyDiscountCards());
         Navigator.push(
           context,
           MaterialPageRoute(
@@ -414,19 +446,22 @@ class _CartScreenState extends State<CartScreen> {
     return result ?? false;
   }
 
-  void _applyVoucher() {
-    final code = _promoController.text.trim();
-    if (code.isEmpty) return;
-
-    final success = CartController.instance.applyPromo(code);
+  void _toggleDiscountCard(DiscountCardModel card) {
+    final cart = CartController.instance;
+    if (cart.selectedDiscountCard?.id == card.id ||
+        cart.promoCode == card.code.toUpperCase()) {
+      cart.removePromo();
+      return;
+    }
+    final applied = cart.applyDiscountCard(card);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          success
-              ? 'បានប្រើប្រាស់កូដ "$code" ដោយជោគជ័យ!'
-              : 'កូដមិនត្រឹមត្រូវ (សាកល្បង "OMNI20" ឬ "FREESHIP")',
+          applied
+              ? 'បានប្រើកាត "${card.title}" ដោយជោគជ័យ!'
+              : 'ការកុម្ម៉ង់ត្រូវមានយ៉ាងតិច \$${card.minOrderAmount.toStringAsFixed(2)} ដើម្បីប្រើកាតនេះ',
         ),
-        backgroundColor: success ? AppColors.success : AppColors.danger,
+        backgroundColor: applied ? AppColors.success : AppColors.danger,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -731,7 +766,7 @@ class _CartScreenState extends State<CartScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // Voucher Coupon Card
+                // Account Discount Cards Selector
                 LiquidGlassEntrance(
                   index: 2,
                   child: LiquidGlassContainer(
@@ -741,59 +776,213 @@ class _CartScreenState extends State<CartScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'ប័ណ្ណបញ្ចុះតម្លៃ (Promo Code)',
-                          style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimary),
-                        ),
-                        const SizedBox(height: 10),
                         Row(
                           children: [
+                            const Icon(
+                              Icons.card_giftcard_rounded,
+                              size: 18,
+                              color: Color(0xFF0A84FF),
+                            ),
+                            const SizedBox(width: 8),
                             Expanded(
-                              child: TextField(
-                                controller: _promoController,
-                                textCapitalization:
-                                    TextCapitalization.characters,
-                                decoration: const InputDecoration(
-                                  hintText: 'ឧ. OMNI20, FREESHIP',
-                                  contentPadding: EdgeInsets.symmetric(
-                                      horizontal: 14, vertical: 10),
+                              child: Text(
+                                AppSettingsController.instance.tr(
+                                  'កាតបញ្ចុះតម្លៃក្នុងគណនី (${_myDiscountCards.length})',
+                                  'My Account Discount Cards (${_myDiscountCards.length})',
+                                ),
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.textPrimaryOf(context),
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            ElevatedButton(
-                              onPressed: _applyVoucher,
-                              style: ElevatedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 16, vertical: 12),
+                            IconButton(
+                              onPressed: _isLoadingDiscountCards
+                                  ? null
+                                  : _loadMyDiscountCards,
+                              icon: _isLoadingDiscountCards
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Icon(Icons.refresh_rounded, size: 18),
+                              tooltip: AppSettingsController.instance.tr(
+                                'ផ្ទុកឡើងវិញ',
+                                'Refresh cards',
                               ),
-                              child: const Text('អនុវត្ត'),
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
                             ),
                           ],
                         ),
+                        const SizedBox(height: 10),
+                        if (!AuthController.instance.isAuthenticated)
+                          Text(
+                            AppSettingsController.instance.tr(
+                              'សូមចូលគណនីដើម្បីមើល និងប្រើកាតបញ្ចុះតម្លៃផ្ទាល់ខ្លួនរបស់អ្នក។',
+                              'Sign in to view and use your personal discount cards.',
+                            ),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondaryOf(context),
+                            ),
+                          )
+                        else if (_isLoadingDiscountCards &&
+                            _myDiscountCards.isEmpty)
+                          const Center(
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(vertical: 12),
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          )
+                        else if (_myDiscountCards.isEmpty)
+                          Text(
+                            AppSettingsController.instance.tr(
+                              'អ្នកមិនទាន់មានកាតបញ្ចុះតម្លៃទេ។ ធ្វើការកុម្ម៉ង់ដើម្បីទទួលបានកាតបញ្ចុះតម្លៃថ្មី!',
+                              'No discount cards yet. Place an order to earn reward cards!',
+                            ),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondaryOf(context),
+                            ),
+                          )
+                        else
+                          SizedBox(
+                            height: 102,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: _myDiscountCards.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(width: 10),
+                              itemBuilder: (context, index) {
+                                final card = _myDiscountCards[index];
+                                final isSelected =
+                                    cart.selectedDiscountCard?.id == card.id;
+                                final eligible =
+                                    card.isEligible(cart.subtotal);
+                                final isDark = Theme.of(context).brightness ==
+                                    Brightness.dark;
+                                return InkWell(
+                                  borderRadius: BorderRadius.circular(18),
+                                  onTap: () => _toggleDiscountCard(card),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 200),
+                                    width: 215,
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(18),
+                                      color: isSelected
+                                          ? const Color(0xFF0A84FF)
+                                              .withValues(alpha: isDark ? 0.24 : 0.14)
+                                          : (isDark
+                                              ? Colors.white.withValues(alpha: 0.06)
+                                              : Colors.white.withValues(alpha: 0.55)),
+                                      border: Border.all(
+                                        color: isSelected
+                                            ? const Color(0xFF0A84FF)
+                                            : (isDark
+                                                ? Colors.white.withValues(alpha: 0.14)
+                                                : Colors.white.withValues(alpha: 0.90)),
+                                        width: isSelected ? 1.6 : 1.1,
+                                      ),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 3),
+                                              decoration: BoxDecoration(
+                                                color: isSelected
+                                                    ? const Color(0xFF0A84FF)
+                                                    : (eligible
+                                                        ? const Color(0xFF0F172A)
+                                                        : Colors.grey),
+                                                borderRadius:
+                                                    BorderRadius.circular(999),
+                                              ),
+                                              child: Text(
+                                                card.badgeText,
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                            ),
+                                            const Spacer(),
+                                            Icon(
+                                              isSelected
+                                                  ? Icons.check_circle_rounded
+                                                  : Icons.radio_button_unchecked,
+                                              size: 18,
+                                              color: isSelected
+                                                  ? const Color(0xFF0A84FF)
+                                                  : AppColors.textMutedOf(context),
+                                            ),
+                                          ],
+                                        ),
+                                        Text(
+                                          card.title,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.textPrimaryOf(context),
+                                          ),
+                                        ),
+                                        Text(
+                                          card.minOrderAmount > 0
+                                              ? 'អប្បបរមា \$${card.minOrderAmount.toStringAsFixed(0)} • ${card.code}'
+                                              : card.code,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: eligible
+                                                ? AppColors.textSecondaryOf(context)
+                                                : AppColors.danger,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
                         if (cart.promoCode != null) ...[
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 10),
                           Row(
                             children: [
                               const Icon(Icons.check_circle,
                                   color: AppColors.success, size: 14),
                               const SizedBox(width: 4),
-                              Text(
-                                'កូដ "${cart.promoCode}" ត្រូវបានអនុវត្ត!',
-                                style: const TextStyle(
-                                    fontSize: 12,
-                                    color: AppColors.success,
-                                    fontWeight: FontWeight.bold),
+                              Expanded(
+                                child: Text(
+                                  'បានជ្រើសរើសកាត "${cart.selectedDiscountCard?.title ?? cart.promoCode}"',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.success,
+                                      fontWeight: FontWeight.bold),
+                                ),
                               ),
-                              const Spacer(),
                               GestureDetector(
-                                onTap: () {
-                                  cart.removePromo();
-                                  _promoController.clear();
-                                },
+                                onTap: cart.removePromo,
                                 child: const Text('ដកចេញ',
                                     style: TextStyle(
                                         fontSize: 11, color: AppColors.danger)),

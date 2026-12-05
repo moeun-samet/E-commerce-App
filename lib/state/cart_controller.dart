@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../models/discount_card_model.dart';
 import '../models/product_model.dart';
 
 class CartController extends ChangeNotifier {
@@ -9,11 +10,13 @@ class CartController extends ChangeNotifier {
   final Map<Product, int> _items = {};
   String? _promoCode;
   double _promoDiscount = 0.0;
+  DiscountCardModel? _selectedDiscountCard;
 
   Map<Product, int> get items => Map.unmodifiable(_items);
   bool get isEmpty => _items.isEmpty;
   bool get isNotEmpty => _items.isNotEmpty;
   String? get promoCode => _promoCode;
+  DiscountCardModel? get selectedDiscountCard => _selectedDiscountCard;
 
   int get totalItemCount => _items.values.fold(0, (sum, count) => sum + count);
 
@@ -24,7 +27,13 @@ class CartController extends ChangeNotifier {
 
   double get deliveryFee {
     if (isEmpty) return 0.0;
-    if (_promoCode == 'FREESHIP' || subtotal >= 25.0) return 0.0;
+    if ((_selectedDiscountCard != null &&
+            _selectedDiscountCard!.isFreeShipping &&
+            _selectedDiscountCard!.isEligible(subtotal)) ||
+        _promoCode == 'FREESHIP' ||
+        subtotal >= 25.0) {
+      return 0.0;
+    }
     return 1.50;
   }
 
@@ -64,10 +73,23 @@ class CartController extends ChangeNotifier {
     _items.clear();
     _promoCode = null;
     _promoDiscount = 0.0;
+    _selectedDiscountCard = null;
     notifyListeners();
   }
 
+  bool applyDiscountCard(DiscountCardModel card) {
+    if (!card.isEligible(subtotal)) {
+      return false;
+    }
+    _selectedDiscountCard = card;
+    _promoCode = card.code.trim().toUpperCase();
+    _promoDiscount = card.computeDiscount(subtotal);
+    notifyListeners();
+    return true;
+  }
+
   bool applyPromo(String code) {
+    _selectedDiscountCard = null;
     final clean = code.trim().toUpperCase();
     if (clean == 'OMNI20') {
       _promoCode = clean;
@@ -91,10 +113,15 @@ class CartController extends ChangeNotifier {
   void removePromo() {
     _promoCode = null;
     _promoDiscount = 0.0;
+    _selectedDiscountCard = null;
     notifyListeners();
   }
 
   void _recalculateDiscount() {
+    if (_selectedDiscountCard != null) {
+      _promoDiscount = _selectedDiscountCard!.computeDiscount(subtotal);
+      return;
+    }
     if (_promoCode == 'OMNI20') {
       _promoDiscount = subtotal * 0.20;
     } else if (_promoCode == 'SAVE5') {

@@ -58,6 +58,7 @@ class ApiConstants {
   // Order endpoints
   static const String orders = '/orders';
   static const String myOrders = '/orders/my-orders';
+  static const String myDiscountCards = '/discount-cards/me';
   static String tracking(int orderId) => '/orders/$orderId/tracking';
 
   // Network timeouts

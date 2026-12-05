@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/storage/storage_service.dart';
+import '../../models/discount_card_model.dart';
+import '../../services/discount_card_service.dart';
 import '../../state/animation_settings_controller.dart';
 import '../../state/app_settings_controller.dart';
 import '../../state/auth_controller.dart';
@@ -17,13 +19,33 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  final DiscountCardService _discountCardService = DiscountCardService();
   String? _savedAddress;
   String? _savedPhone;
+  List<DiscountCardModel> _discountCards = const [];
+  bool _loadingCards = false;
 
   @override
   void initState() {
     super.initState();
     _loadSavedInfo();
+    _loadDiscountCards();
+  }
+
+  Future<void> _loadDiscountCards() async {
+    if (!AuthController.instance.isAuthenticated) return;
+    if (mounted) setState(() => _loadingCards = true);
+    try {
+      final cards = await _discountCardService.getMyDiscountCards();
+      if (!mounted) return;
+      setState(() {
+        _discountCards = cards;
+        _loadingCards = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loadingCards = false);
+    }
   }
 
   Future<void> _loadSavedInfo() async {
@@ -767,6 +789,114 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ],
               ),
+            ),
+            const SizedBox(height: 18),
+
+            // My Account Discount Cards
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(left: 6, bottom: 8),
+                  child: Text(
+                    AppSettingsController.instance.tr(
+                      'កាតបញ្ចុះតម្លៃរបស់ខ្ញុំ (${_discountCards.length})',
+                      'My Discount Cards (${_discountCards.length})',
+                    ),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textSecondaryOf(context),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  onPressed: _loadingCards ? null : _loadDiscountCards,
+                  icon: _loadingCards
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.refresh_rounded, size: 17),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                ),
+              ],
+            ),
+            LiquidGlassContainer(
+              borderRadius: 22,
+              blurSigma: 20,
+              padding: const EdgeInsets.all(14),
+              child: _discountCards.isEmpty
+                  ? Text(
+                      AppSettingsController.instance.tr(
+                        'មិនទាន់មានកាតបញ្ចុះតម្លៃទេ។ កុម្ម៉ង់ទំនិញដើម្បីទទួលបានកាតបញ្ចុះតម្លៃក្នុងគណនី!',
+                        'No discount cards yet. Place an order to earn reward cards!',
+                      ),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondaryOf(context),
+                      ),
+                    )
+                  : Column(
+                      children: _discountCards.map((card) {
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF0A84FF),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  card.badgeText,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      card.title,
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.textPrimaryOf(context),
+                                      ),
+                                    ),
+                                    if (card.description != null &&
+                                        card.description!.isNotEmpty)
+                                      Text(
+                                        card.description!,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: AppColors.textSecondaryOf(
+                                            context,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }).toList(),
+                    ),
             ),
             const SizedBox(height: 18),
 

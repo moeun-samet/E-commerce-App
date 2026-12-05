@@ -283,14 +283,6 @@ class _HomeScreenState extends State<HomeScreen> {
                                             ],
                                     ),
                                     borderRadius: BorderRadius.circular(28),
-                                    border: Border.all(
-                                      color: Colors.white.withValues(
-                                          alpha: Theme.of(context).brightness ==
-                                                  Brightness.dark
-                                              ? 0.32
-                                              : 0.95),
-                                      width: 1.3,
-                                    ),
                                     boxShadow: [
                                       BoxShadow(
                                         color: Color((_isDraggingNav ||

@@ -452,12 +452,6 @@ class _LiquidGlassShaderBarState extends State<LiquidGlassShaderBar> {
                         ],
                 ),
                 borderRadius: BorderRadius.circular(widget.borderRadius),
-                border: Border.all(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.14)
-                      : Colors.white.withValues(alpha: 0.90),
-                  width: 1.2,
-                ),
               ),
               child: widget.child,
             ),
@@ -501,21 +495,6 @@ class _WebLiquidGlassPainter extends CustomPainter {
         stops: const [0.0, 0.45, 1.0],
       ).createShader(Offset.zero & size);
     canvas.drawRRect(outerRRect, sheenPaint);
-
-    // Subtle chromatic edge rim
-    final prismPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4
-      ..shader = LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          const Color(0xFF64D2FF).withValues(alpha: isDark ? 0.20 : 0.30),
-          Colors.white.withValues(alpha: isDark ? 0.18 : 0.85),
-          const Color(0xFF0A84FF).withValues(alpha: isDark ? 0.18 : 0.26),
-        ],
-      ).createShader(Offset.zero & size);
-    canvas.drawRRect(outerRRect.deflate(0.7), prismPaint);
   }
 
   @override

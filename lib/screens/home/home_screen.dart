@@ -1367,55 +1367,57 @@ class _WaterDropletPainter extends CustomPainter {
     canvas.save();
     canvas.clipRRect(rrect);
 
-    // Subtle 3D convex volume dome (bright top-left, soft cool depth bottom)
+    // Crystal-clear 3D dome volume: zero haze in center, luminous 3D curvature at top & bottom
     final bodyPaint = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: isDark
             ? [
-                Colors.white.withValues(alpha: isActive ? 0.22 : 0.14),
-                Colors.white.withValues(alpha: 0.02),
-                Colors.white.withValues(alpha: isActive ? 0.12 : 0.06),
+                Colors.white.withValues(alpha: isActive ? 0.24 : 0.16),
+                Colors.white.withValues(alpha: 0.0),
+                Colors.white.withValues(alpha: 0.0),
+                const Color(0xFF64D2FF).withValues(alpha: isActive ? 0.16 : 0.09),
               ]
             : [
-                Colors.white.withValues(alpha: isActive ? 0.42 : 0.28),
-                Colors.white.withValues(alpha: 0.02),
-                const Color(0xFFBAE6FD).withValues(alpha: isActive ? 0.22 : 0.12),
+                Colors.white.withValues(alpha: isActive ? 0.52 : 0.36),
+                Colors.white.withValues(alpha: 0.0),
+                Colors.white.withValues(alpha: 0.0),
+                const Color(0xFF7DD3FC).withValues(alpha: isActive ? 0.24 : 0.14),
               ],
-        stops: const [0.0, 0.52, 1.0],
+        stops: const [0.0, 0.28, 0.74, 1.0],
       ).createShader(rect);
     canvas.drawRRect(rrect, bodyPaint);
 
-    // Glossy specular catch-light near top of droplet
+    // Glossy 3D specular catch-light near top-left of water droplet
     final glossRect = Rect.fromLTWH(
-      size.width * 0.16,
-      4,
-      size.width * 0.68,
-      size.height * 0.32,
+      size.width * 0.14,
+      3,
+      size.width * 0.72,
+      size.height * 0.28,
     );
     final glossPaint = Paint()
       ..shader = RadialGradient(
-        center: const Alignment(0, -0.4),
-        radius: 0.85,
+        center: const Alignment(-0.15, -0.45),
+        radius: 0.90,
         colors: [
-          Colors.white.withValues(alpha: isDark ? 0.28 : 0.65),
+          Colors.white.withValues(alpha: isDark ? 0.36 : 0.80),
           Colors.white.withValues(alpha: 0.0),
         ],
       ).createShader(glossRect);
     canvas.drawOval(glossRect, glossPaint);
 
-    // Soft bottom caustic glow (light exiting bottom of water drop)
+    // Soft bottom caustic glow (light refracting out bottom of 3D water drop)
     final causticRect = Rect.fromLTWH(
-      size.width * 0.20,
-      size.height * 0.68,
-      size.width * 0.60,
-      size.height * 0.28,
+      size.width * 0.18,
+      size.height * 0.70,
+      size.width * 0.64,
+      size.height * 0.26,
     );
     final causticPaint = Paint()
       ..shader = RadialGradient(
         colors: [
-          const Color(0xFF64D2FF).withValues(alpha: isActive ? 0.28 : 0.16),
+          const Color(0xFF38BDF8).withValues(alpha: isActive ? 0.30 : 0.18),
           Colors.transparent,
         ],
       ).createShader(causticRect);

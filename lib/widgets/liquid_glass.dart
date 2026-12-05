@@ -437,12 +437,12 @@ class _LiquidGlassShaderBarState extends State<LiquidGlassShaderBar> {
                 end: Alignment.bottomRight,
                 colors: isDark
                     ? [
-                        const Color(0xFF09090B).withValues(alpha: 0.42),
-                        const Color(0xFF040406).withValues(alpha: 0.28),
+                        const Color(0xFF09090B).withValues(alpha: 0.28),
+                        const Color(0xFF040406).withValues(alpha: 0.14),
                       ]
                     : [
-                        Colors.white.withValues(alpha: 0.24),
-                        Colors.white.withValues(alpha: 0.10),
+                        Colors.white.withValues(alpha: 0.08),
+                        Colors.white.withValues(alpha: 0.02),
                       ],
               ),
               borderRadius: BorderRadius.circular(widget.borderRadius),
@@ -475,17 +475,18 @@ class _WebLiquidGlassPainter extends CustomPainter {
       Radius.circular(borderRadius),
     );
 
-    // Top specular glass sheen across the dock (ultra-light so content stays see-through)
+    // 3D curved glass dock sheen (top light catch -> ultra-clear middle -> soft bottom bounce)
     final sheenPaint = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [
-          Colors.white.withValues(alpha: isDark ? 0.04 : 0.05),
+          Colors.white.withValues(alpha: isDark ? 0.10 : 0.22),
           Colors.white.withValues(alpha: 0.0),
-          Colors.white.withValues(alpha: isDark ? 0.01 : 0.02),
+          Colors.white.withValues(alpha: 0.0),
+          Colors.white.withValues(alpha: isDark ? 0.05 : 0.12),
         ],
-        stops: const [0.0, 0.45, 1.0],
+        stops: const [0.0, 0.22, 0.80, 1.0],
       ).createShader(Offset.zero & size);
     canvas.drawRRect(outerRRect, sheenPaint);
   }

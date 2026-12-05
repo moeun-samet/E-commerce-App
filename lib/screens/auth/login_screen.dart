@@ -10,7 +10,6 @@ import '../../state/auth_controller.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
 import '../../widgets/liquid_glass.dart';
-import '../../widgets/server_status_pill.dart';
 import '../role_home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -175,7 +174,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _showServerConfigModal() {
-    final controller = TextEditingController(text: ApiConstants.baseUrl);
+    final controller = TextEditingController();
     showDialog(
       context: context,
       builder: (ctx) {
@@ -191,7 +190,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Server Connection (API URL)',
+                    'កំណត់ Server',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
@@ -204,10 +203,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const ServerStatusPill(fullWidth: true),
-                  const SizedBox(height: 12),
                   const Text(
-                    'បញ្ចូលអាសយដ្ឋាន API Server:',
+                    'បញ្ចូលអាសយដ្ឋាន Server ថ្មី:',
                     style: TextStyle(
                       fontSize: 13,
                       color: AppColors.textSecondary,
@@ -219,43 +216,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     keyboardType: TextInputType.url,
                     autocorrect: false,
                     decoration: const InputDecoration(
-                      hintText: 'http://192.168.1.10:8000/api/v1',
+                      hintText: 'https://...',
                       contentPadding:
                           EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: [
-                      ActionChip(
-                        label: const Text(
-                          'Render Cloud (Production)',
-                          style: TextStyle(fontSize: 11),
-                        ),
-                        onPressed: () {
-                          controller.text = ApiConstants.productionBaseUrl;
-                          setDialogState(() {
-                            connectionMessage = null;
-                            connectionSucceeded = false;
-                          });
-                        },
-                      ),
-                      ActionChip(
-                        label: const Text(
-                          'Android Emulator (10.0.2.2)',
-                          style: TextStyle(fontSize: 11),
-                        ),
-                        onPressed: () {
-                          controller.text = 'http://10.0.2.2:8000/api/v1';
-                          setDialogState(() {
-                            connectionMessage = null;
-                            connectionSucceeded = false;
-                          });
-                        },
-                      ),
-                    ],
                   ),
                   if (connectionMessage != null) ...[
                     const SizedBox(height: 8),

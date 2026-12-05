@@ -177,46 +177,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _showServerModal() {
-    final controller = TextEditingController(text: ApiConstants.baseUrl);
+    final controller = TextEditingController();
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('កំណត់ Server URL',
+        title: const Text('កំណត់ Server',
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'ផ្លាស់ប្តូរអាសយដ្ឋាន API Server សម្រាប់ការតភ្ជាប់:',
+              'បញ្ចូលអាសយដ្ឋាន Server ថ្មី:',
               style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: controller,
+              keyboardType: TextInputType.url,
+              autocorrect: false,
               decoration: const InputDecoration(
                 hintText: 'https://...',
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               ),
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 6,
-              children: [
-                ActionChip(
-                  label:
-                      const Text('Production', style: TextStyle(fontSize: 11)),
-                  onPressed: () =>
-                      controller.text = ApiConstants.productionBaseUrl,
-                ),
-                ActionChip(
-                  label: const Text('Android (10.0.2.2)',
-                      style: TextStyle(fontSize: 11)),
-                  onPressed: () =>
-                      controller.text = 'http://10.0.2.2:8000/api/v1',
-                ),
-              ],
             ),
           ],
         ),
@@ -235,8 +219,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 if (!mounted) return;
                 if (ctx.mounted) Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Server URL updated: $newUrl'),
+                  const SnackBar(
+                    content: Text('បានរក្សាទុក Server រួចរាល់'),
                     backgroundColor: AppColors.success,
                   ),
                 );

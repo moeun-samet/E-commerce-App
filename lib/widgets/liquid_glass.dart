@@ -403,7 +403,7 @@ class _LiquidGlassShaderBarState extends State<LiquidGlassShaderBar> {
     // Use ImageFilter.blur + _WebLiquidGlassPainter consistently across all
     // renderers (Vulkan, OpenGLES Impeller on Android 12, iOS, and Web) to
     // avoid flipped BackdropFilter uTexture sampling bugs on OpenGLES Impeller.
-    final filter = ImageFilter.blur(sigmaX: 5, sigmaY: 5);
+    final filter = ImageFilter.blur(sigmaX: 1.5, sigmaY: 1.5);
 
     return Container(
       height: widget.height,
@@ -443,12 +443,12 @@ class _LiquidGlassShaderBarState extends State<LiquidGlassShaderBar> {
                   end: Alignment.bottomRight,
                   colors: isDark
                       ? [
-                          const Color(0xFF09090B).withValues(alpha: 0.36),
-                          const Color(0xFF040406).withValues(alpha: 0.22),
+                          const Color(0xFF09090B).withValues(alpha: 0.16),
+                          const Color(0xFF040406).withValues(alpha: 0.08),
                         ]
                       : [
-                          Colors.white.withValues(alpha: 0.09),
                           Colors.white.withValues(alpha: 0.03),
+                          Colors.white.withValues(alpha: 0.01),
                         ],
                 ),
                 borderRadius: BorderRadius.circular(widget.borderRadius),
@@ -488,15 +488,15 @@ class _WebLiquidGlassPainter extends CustomPainter {
       Radius.circular(borderRadius),
     );
 
-    // Top specular glass sheen across the dock (subtle so content stays crystal-clear)
+    // Top specular glass sheen across the dock (ultra-light so content stays see-through)
     final sheenPaint = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [
-          Colors.white.withValues(alpha: isDark ? 0.08 : 0.14),
+          Colors.white.withValues(alpha: isDark ? 0.04 : 0.05),
           Colors.white.withValues(alpha: 0.0),
-          Colors.white.withValues(alpha: isDark ? 0.03 : 0.05),
+          Colors.white.withValues(alpha: isDark ? 0.01 : 0.02),
         ],
         stops: const [0.0, 0.45, 1.0],
       ).createShader(Offset.zero & size);

@@ -6,6 +6,8 @@ import '../../core/constants/app_colors.dart';
 import '../../models/branch_model.dart';
 import '../../models/category_model.dart';
 import '../../models/product_model.dart';
+import '../../services/delivery_alert_service.dart';
+import '../../services/order_service.dart';
 import '../../services/product_service.dart';
 import '../../state/app_settings_controller.dart';
 import '../../state/auth_controller.dart';
@@ -25,10 +27,74 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  final OrderService _orderService = OrderService();
+  final Map<int, String> _knownOrderStatuses = {};
+  Timer? _deliveredMonitorTimer;
+  bool _hasSeededOrderStatuses = false;
+
   int _currentNavIndex = 0;
   double? _dragPillIndex;
   bool _isDraggingNav = false;
   bool _isPressingNav = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkDeliveredOrders();
+    _deliveredMonitorTimer = Timer.periodic(
+      const Duration(seconds: 10),
+      (_) => _checkDeliveredOrders(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _deliveredMonitorTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _checkDeliveredOrders() async {
+    if (!AuthController.instance.isAuthenticated) return;
+    try {
+      final orders = await _orderService.getMyOrders();
+      if (!mounted) return;
+      if (!_hasSeededOrderStatuses) {
+        for (final order in orders) {
+          final status = order.status.toUpperCase();
+          _knownOrderStatuses[order.id] = status;
+          if (status == 'DELIVERED') {
+            DeliveryAlertService.markNotifiedIfNew(order.id);
+          }
+        }
+        _hasSeededOrderStatuses = true;
+        return;
+      }
+
+      for (final order in orders) {
+        final nextStatus = order.status.toUpperCase();
+        final prevStatus = _knownOrderStatuses[order.id];
+        _knownOrderStatuses[order.id] = nextStatus;
+
+        if (nextStatus == 'DELIVERED' &&
+            prevStatus != 'DELIVERED' &&
+            DeliveryAlertService.markNotifiedIfNew(order.id)) {
+          unawaited(DeliveryAlertService.playDeliveredAlert());
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                AppSettingsController.instance.tr(
+                  'ការដឹកជញ្ជូន ${order.orderNumber} បានដល់គោលដៅហើយ!',
+                  'Order ${order.orderNumber} has been delivered!',
+                ),
+              ),
+              backgroundColor: AppColors.success,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      }
+    } catch (_) {}
+  }
 
   static const List<Widget> _tabs = [
     _HomeFeedView(),
@@ -201,19 +267,19 @@ class _HomeScreenState extends State<HomeScreen> {
                                               Colors.white.withValues(
                                                   alpha: (_isDraggingNav ||
                                                           _isPressingNav)
-                                                      ? 0.18
-                                                      : 0.11),
+                                                      ? 0.12
+                                                      : 0.06),
                                               Colors.white.withValues(
-                                                  alpha: 0.04),
+                                                  alpha: 0.02),
                                             ]
                                           : [
                                               Colors.white.withValues(
                                                   alpha: (_isDraggingNav ||
                                                           _isPressingNav)
-                                                      ? 0.24
-                                                      : 0.14),
+                                                      ? 0.10
+                                                      : 0.05),
                                               Colors.white.withValues(
-                                                  alpha: 0.04),
+                                                  alpha: 0.01),
                                             ],
                                     ),
                                     borderRadius: BorderRadius.circular(28),

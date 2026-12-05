@@ -176,13 +176,20 @@ class _HomeScreenState extends State<HomeScreen> {
                                   decoration: BoxDecoration(
                                     color: (Theme.of(context).brightness ==
                                                 Brightness.dark
-                                            ? Colors.white
+                                            ? const Color(0xFF1C1C22)
                                             : const Color(0xFFE5E7EB))
                                         .withValues(
-                                            alpha: (_isDraggingNav ||
-                                                    _isPressingNav)
-                                                ? 0.42
-                                                : 0.34),
+                                            alpha: Theme.of(context)
+                                                        .brightness ==
+                                                    Brightness.dark
+                                                ? ((_isDraggingNav ||
+                                                        _isPressingNav)
+                                                    ? 0.82
+                                                    : 0.68)
+                                                : ((_isDraggingNav ||
+                                                        _isPressingNav)
+                                                    ? 0.42
+                                                    : 0.34)),
                                     borderRadius: BorderRadius.circular(28),
                                     border: Border.all(
                                       color: Colors.white.withValues(
@@ -849,7 +856,7 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
                       selected: isSelected,
                       selectedColor: AppColors.primary,
                       backgroundColor: isDark
-                          ? const Color(0xFF1C1C1E).withValues(alpha: 0.72)
+                          ? const Color(0xFF0C0C0F).withValues(alpha: 0.85)
                           : Colors.white.withValues(alpha: 0.68),
                       labelStyle: TextStyle(
                         color: isSelected
@@ -1077,7 +1084,7 @@ class _PromoBannerCarouselState extends State<_PromoBannerCarousel> {
                 child: LiquidGlassContainer(
                   borderRadius: 24,
                   blurSigma: 20,
-                  tintColor: isDark ? const Color(0xFF1C1C22) : slide.tintColor,
+                  tintColor: isDark ? const Color(0xFF0B0B0E) : slide.tintColor,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 18,
                     vertical: 14,
@@ -1174,7 +1181,7 @@ class _PromoBannerCarouselState extends State<_PromoBannerCarousel> {
                         height: 88,
                         decoration: BoxDecoration(
                           color: (isDark
-                                  ? const Color(0xFF2C2C2E)
+                                  ? const Color(0xFF141418)
                                   : Colors.white)
                               .withValues(alpha: 0.85),
                           borderRadius: BorderRadius.circular(18),

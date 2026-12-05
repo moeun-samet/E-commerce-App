@@ -51,8 +51,8 @@ class _ProductCardState extends State<ProductCard> {
                 end: Alignment.bottomRight,
                 colors: isDark
                     ? [
-                        const Color(0xFF202026).withValues(alpha: 0.72),
-                        const Color(0xFF16161B).withValues(alpha: 0.54),
+                        const Color(0xFF0C0C0F).withValues(alpha: 0.88),
+                        const Color(0xFF060608).withValues(alpha: 0.72),
                       ]
                     : [
                         Colors.white.withValues(alpha: 0.72),
@@ -62,9 +62,9 @@ class _ProductCardState extends State<ProductCard> {
               borderRadius: BorderRadius.circular(24),
               border: Border.all(
                 color: isDark
-                    ? Colors.white.withValues(alpha: 0.16)
+                    ? Colors.white.withValues(alpha: 0.12)
                     : Colors.white.withValues(alpha: 0.94),
-                width: 1.3,
+                width: 1.2,
               ),
             ),
             child: Material(

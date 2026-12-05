@@ -27,7 +27,7 @@ class LiquidGlassContainer extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final baseTint =
-        tintColor ?? (isDark ? const Color(0xFF1E1E24) : Colors.white);
+        tintColor ?? (isDark ? const Color(0xFF09090B) : Colors.white);
     return Container(
       margin: margin,
       decoration: BoxDecoration(
@@ -62,9 +62,9 @@ class LiquidGlassContainer extends StatelessWidget {
                 stops: const [0.0, 0.45, 1.0],
                 colors: isDark && tintColor == null
                     ? [
-                        baseTint.withValues(alpha: 0.62),
-                        baseTint.withValues(alpha: 0.42),
-                        baseTint.withValues(alpha: 0.30),
+                        baseTint.withValues(alpha: 0.82),
+                        baseTint.withValues(alpha: 0.68),
+                        baseTint.withValues(alpha: 0.58),
                       ]
                     : [
                         baseTint.withValues(alpha: 0.64),
@@ -75,9 +75,9 @@ class LiquidGlassContainer extends StatelessWidget {
               borderRadius: BorderRadius.circular(borderRadius),
               border: Border.all(
                 color: isDark
-                    ? Colors.white.withValues(alpha: 0.18)
+                    ? Colors.white.withValues(alpha: 0.12)
                     : Colors.white.withValues(alpha: 0.92),
-                width: 1.3,
+                width: 1.2,
               ),
             ),
             child: child,
@@ -106,8 +106,8 @@ class LiquidGlassBackdrop extends StatelessWidget {
           colors: isDark
               ? const [
                   Color(0xFF000000),
-                  Color(0xFF0A0A0F),
-                  Color(0xFF05070C),
+                  Color(0xFF000000),
+                  Color(0xFF020305),
                 ]
               : const [
                   Color(0xFFEAF2FF),
@@ -125,7 +125,7 @@ class LiquidGlassBackdrop extends StatelessWidget {
             child: _AmbientOrb(
               size: 280,
               color: const Color(0xFF0A84FF)
-                  .withValues(alpha: isDark ? 0.18 : 0.18),
+                  .withValues(alpha: isDark ? 0.07 : 0.18),
             ),
           ),
           Positioned(
@@ -134,7 +134,7 @@ class LiquidGlassBackdrop extends StatelessWidget {
             child: _AmbientOrb(
               size: 250,
               color: (isDark ? const Color(0xFF5E5CE6) : const Color(0xFFF59E0B))
-                  .withValues(alpha: isDark ? 0.14 : 0.15),
+                  .withValues(alpha: isDark ? 0.05 : 0.15),
             ),
           ),
           Positioned(
@@ -143,7 +143,7 @@ class LiquidGlassBackdrop extends StatelessWidget {
             child: _AmbientOrb(
               size: 260,
               color: const Color(0xFF64D2FF)
-                  .withValues(alpha: isDark ? 0.12 : 0.16),
+                  .withValues(alpha: isDark ? 0.05 : 0.16),
             ),
           ),
           child,
@@ -344,8 +344,8 @@ class LiquidGlassAppBar extends StatelessWidget implements PreferredSizeWidget {
                 end: Alignment.bottomRight,
                 colors: isDark
                     ? [
-                        const Color(0xFF18181C).withValues(alpha: 0.65),
-                        const Color(0xFF18181C).withValues(alpha: 0.42),
+                        const Color(0xFF070709).withValues(alpha: 0.82),
+                        const Color(0xFF030305).withValues(alpha: 0.65),
                       ]
                     : [
                         Colors.white.withValues(alpha: 0.66),
@@ -355,9 +355,9 @@ class LiquidGlassAppBar extends StatelessWidget implements PreferredSizeWidget {
               border: Border(
                 bottom: BorderSide(
                   color: isDark
-                      ? Colors.white.withValues(alpha: 0.14)
+                      ? Colors.white.withValues(alpha: 0.10)
                       : Colors.white.withValues(alpha: 0.90),
-                  width: 1.2,
+                  width: 1.1,
                 ),
               ),
             ),
@@ -461,8 +461,8 @@ class _LiquidGlassShaderBarState extends State<LiquidGlassShaderBar> {
                 end: Alignment.bottomRight,
                 colors: isDark
                     ? [
-                        const Color(0xFF1E1E24).withValues(alpha: 0.42),
-                        const Color(0xFF141418).withValues(alpha: 0.24),
+                        const Color(0xFF09090B).withValues(alpha: 0.66),
+                        const Color(0xFF040406).withValues(alpha: 0.46),
                       ]
                     : [
                         Colors.white.withValues(alpha: 0.28),
@@ -472,9 +472,9 @@ class _LiquidGlassShaderBarState extends State<LiquidGlassShaderBar> {
               borderRadius: BorderRadius.circular(widget.borderRadius),
               border: Border.all(
                 color: isDark
-                    ? Colors.white.withValues(alpha: 0.20)
+                    ? Colors.white.withValues(alpha: 0.14)
                     : Colors.white.withValues(alpha: 0.90),
-                width: 1.3,
+                width: 1.2,
               ),
             ),
             child: widget.child,

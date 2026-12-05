@@ -160,7 +160,7 @@ class AppTheme {
       'Roboto',
       'sans-serif',
     ];
-    const darkSurface = Color(0xFF1C1C1E);
+    const darkSurface = Color(0xFF0A0A0C);
     const darkTextPrimary = Color(0xFFFFFFFF);
     const darkTextSecondary = Color(0xFFAEAEB2);
 
@@ -228,7 +228,7 @@ class AppTheme {
         color: Colors.white.withValues(alpha: 0.10),
       ),
       appBarTheme: AppBarTheme(
-        backgroundColor: const Color(0xFF18181C).withValues(alpha: 0.56),
+        backgroundColor: const Color(0xFF050507).withValues(alpha: 0.78),
         foregroundColor: darkTextPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -242,11 +242,11 @@ class AppTheme {
         ),
       ),
       cardTheme: CardThemeData(
-        color: const Color(0xFF18181C).withValues(alpha: 0.58),
+        color: const Color(0xFF0A0A0C).withValues(alpha: 0.82),
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),
-          side: BorderSide(color: Colors.white.withValues(alpha: 0.14), width: 1.2),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.11), width: 1.1),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -267,7 +267,7 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: const Color(0xFF222227).withValues(alpha: 0.65),
+        fillColor: const Color(0xFF0E0E12).withValues(alpha: 0.88),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         border: OutlineInputBorder(
@@ -276,7 +276,7 @@ class AppTheme {
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.14), width: 1.2),
+          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.12), width: 1.1),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),

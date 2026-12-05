@@ -88,12 +88,12 @@ void main() {
   float barRim = smoothstep(2.4, 0.0, abs(dBar));
   float pillRim = smoothstep(2.2, 0.0, abs(dPill));
   float topLight = clamp(0.65 - normal.y * 0.45 - normal.x * 0.25, 0.2, 1.0);
-  float rimScale = uIsDark > 0.5 ? 0.55 : 1.0;
+  float rimScale = uIsDark > 0.5 ? 0.38 : 1.0;
   float specular = clamp(barRim * 0.42 + pillRim * (0.48 + 0.22 * uIsDragging), 0.0, 0.75) * topLight * rimScale;
 
-  // Frosted luminous tint + specular rim (light vs iPhone OLED dark)
-  vec3 tintTarget = uIsDark > 0.5 ? vec3(0.09, 0.09, 0.11) : vec3(0.98, 0.99, 1.0);
-  float tintMix = uIsDark > 0.5 ? 0.44 : 0.24;
+  // Frosted luminous tint + specular rim (light vs pitch black OLED dark)
+  vec3 tintTarget = uIsDark > 0.5 ? vec3(0.02, 0.02, 0.03) : vec3(0.98, 0.99, 1.0);
+  float tintMix = uIsDark > 0.5 ? 0.66 : 0.24;
   vec3 glassTint = mix(refracted, tintTarget, tintMix);
   vec3 finalRgb = clamp(glassTint + vec3(specular), 0.0, 1.0);
 

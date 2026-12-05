@@ -397,49 +397,13 @@ class LiquidGlassShaderBar extends StatefulWidget {
 }
 
 class _LiquidGlassShaderBarState extends State<LiquidGlassShaderBar> {
-  static Future<FragmentProgram?>? _programFuture;
-  FragmentProgram? _program;
-
-  static Future<FragmentProgram?> _loadProgram() {
-    _programFuture ??= FragmentProgram.fromAsset('shaders/liquid_glass_lens.frag')
-        .then<FragmentProgram?>((p) => p)
-        .catchError((_) => null);
-    return _programFuture!;
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    if (ImageFilter.isShaderFilterSupported) {
-      _loadProgram().then((program) {
-        if (mounted && program != null) {
-          setState(() => _program = program);
-        }
-      });
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final usingShader = ImageFilter.isShaderFilterSupported && _program != null;
-    ImageFilter filter;
-    if (usingShader) {
-      final shader = _program!.fragmentShader();
-      // Indices 0..1 are uSize (auto-set by ImageFilter.shader)
-      shader.setFloat(2, widget.pillRect.left);
-      shader.setFloat(3, widget.pillRect.top);
-      shader.setFloat(4, widget.pillRect.width);
-      shader.setFloat(5, widget.pillRect.height);
-      shader.setFloat(6, widget.borderRadius);
-      shader.setFloat(7, widget.isDragging ? 1.0 : 0.0);
-      shader.setFloat(8, isDark ? 1.0 : 0.0);
-      filter = ImageFilter.shader(shader);
-    } else {
-      // Light blur keeps cards/text crisp and recognizable behind the glass,
-      // matching the mobile GLSL lens shader's micro-softening.
-      filter = ImageFilter.blur(sigmaX: 7, sigmaY: 7);
-    }
+    // Use ImageFilter.blur + _WebLiquidGlassPainter consistently across all
+    // renderers (Vulkan, OpenGLES Impeller on Android 12, iOS, and Web) to
+    // avoid flipped BackdropFilter uTexture sampling bugs on OpenGLES Impeller.
+    final filter = ImageFilter.blur(sigmaX: 7, sigmaY: 7);
 
     return Container(
       height: widget.height,
@@ -465,14 +429,12 @@ class _LiquidGlassShaderBarState extends State<LiquidGlassShaderBar> {
         child: BackdropFilter(
           filter: filter,
           child: CustomPaint(
-            painter: usingShader
-                ? null
-                : _WebLiquidGlassPainter(
-                    pillRect: widget.pillRect,
-                    borderRadius: widget.borderRadius,
-                    isDragging: widget.isDragging,
-                    isDark: isDark,
-                  ),
+            painter: _WebLiquidGlassPainter(
+              pillRect: widget.pillRect,
+              borderRadius: widget.borderRadius,
+              isDragging: widget.isDragging,
+              isDark: isDark,
+            ),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
               decoration: BoxDecoration(

@@ -171,10 +171,10 @@ class _HomeScreenState extends State<HomeScreen> {
                               width: slotWidth - 4,
                               child: AnimatedScale(
                                 scale: (_isDraggingNav || _isPressingNav)
-                                    ? 1.12
+                                    ? 1.04
                                     : 1.0,
-                                duration: const Duration(milliseconds: 180),
-                                curve: Curves.easeOutBack,
+                                duration: const Duration(milliseconds: 160),
+                                curve: Curves.easeOutCubic,
                                 child: Container(
                                   decoration: BoxDecoration(
                                     color: (Theme.of(context).brightness ==

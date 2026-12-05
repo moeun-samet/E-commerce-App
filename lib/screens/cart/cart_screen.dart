@@ -487,27 +487,6 @@ class _CartScreenState extends State<CartScreen> {
     );
   }
 
-  void _toggleDiscountCard(DiscountCardModel card) {
-    final cart = CartController.instance;
-    if (cart.selectedDiscountCard?.id == card.id ||
-        cart.promoCode == card.code.toUpperCase()) {
-      cart.removePromo();
-      return;
-    }
-    final applied = cart.applyDiscountCard(card);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          applied
-              ? 'បានប្រើកាត "${card.title}" ដោយជោគជ័យ!'
-              : 'ការកុម្ម៉ង់ត្រូវមានយ៉ាងតិច \$${card.minOrderAmount.toStringAsFixed(2)} ដើម្បីប្រើកាតនេះ',
-        ),
-        backgroundColor: applied ? AppColors.success : AppColors.danger,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -880,17 +859,6 @@ class _CartScreenState extends State<CartScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             ),
                           )
-                        else if (_myDiscountCards.isEmpty)
-                          Text(
-                            AppSettingsController.instance.tr(
-                              'អ្នកមិនទាន់មានកាតបញ្ចុះតម្លៃទេ (ដឹកជញ្ជូនគិតថ្លៃពេញ \$1.50)។ ធ្វើការកុម្ម៉ង់ដើម្បីទទួលបានកាតបញ្ចុះតម្លៃផ្ទាល់ខ្លួន!',
-                              'No discount cards yet (standard \$1.50 delivery). Place an order to earn your personal card!',
-                            ),
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppColors.textSecondaryOf(context),
-                            ),
-                          )
                         else ...[
                           Row(
                             children: [
@@ -929,119 +897,19 @@ class _CartScreenState extends State<CartScreen> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 10),
-                          SizedBox(
-                            height: 102,
-                            child: ListView.separated(
-                              scrollDirection: Axis.horizontal,
-                              itemCount: _myDiscountCards.length,
-                              separatorBuilder: (_, __) =>
-                                  const SizedBox(width: 10),
-                              itemBuilder: (context, index) {
-                                final card = _myDiscountCards[index];
-                                final isSelected =
-                                    cart.selectedDiscountCard?.id == card.id;
-                                final eligible =
-                                    card.isEligible(cart.subtotal);
-                                final isDark = Theme.of(context).brightness ==
-                                    Brightness.dark;
-                                return InkWell(
-                                  borderRadius: BorderRadius.circular(18),
-                                  onTap: () => _toggleDiscountCard(card),
-                                  child: AnimatedContainer(
-                                    duration: const Duration(milliseconds: 200),
-                                    width: 215,
-                                    padding: const EdgeInsets.all(12),
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(18),
-                                      color: isSelected
-                                          ? const Color(0xFF0A84FF)
-                                              .withValues(alpha: isDark ? 0.24 : 0.14)
-                                          : (isDark
-                                              ? Colors.white.withValues(alpha: 0.06)
-                                              : Colors.white.withValues(alpha: 0.55)),
-                                      border: Border.all(
-                                        color: isSelected
-                                            ? const Color(0xFF0A84FF)
-                                            : (isDark
-                                                ? Colors.white.withValues(alpha: 0.14)
-                                                : Colors.white.withValues(alpha: 0.90)),
-                                        width: isSelected ? 1.6 : 1.1,
-                                      ),
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                      horizontal: 8,
-                                                      vertical: 3),
-                                              decoration: BoxDecoration(
-                                                color: isSelected
-                                                    ? const Color(0xFF0A84FF)
-                                                    : (eligible
-                                                        ? const Color(0xFF0F172A)
-                                                        : Colors.grey),
-                                                borderRadius:
-                                                    BorderRadius.circular(999),
-                                              ),
-                                              child: Text(
-                                                card.badgeText,
-                                                style: const TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 11,
-                                                  fontWeight: FontWeight.w800,
-                                                ),
-                                              ),
-                                            ),
-                                            const Spacer(),
-                                            Icon(
-                                              isSelected
-                                                  ? Icons.check_circle_rounded
-                                                  : Icons.radio_button_unchecked,
-                                              size: 18,
-                                              color: isSelected
-                                                  ? const Color(0xFF0A84FF)
-                                                  : AppColors.textMutedOf(context),
-                                            ),
-                                          ],
-                                        ),
-                                        Text(
-                                          card.title,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w700,
-                                            color: AppColors.textPrimaryOf(context),
-                                          ),
-                                        ),
-                                        Text(
-                                          card.minOrderAmount > 0
-                                              ? 'អប្បបរមា \$${card.minOrderAmount.toStringAsFixed(0)} • ${card.code}'
-                                              : card.code,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            color: eligible
-                                                ? AppColors.textSecondaryOf(context)
-                                                : AppColors.danger,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              },
+                          if (_myDiscountCards.isEmpty) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              AppSettingsController.instance.tr(
+                                'អ្នកមិនទាន់មានកាតបញ្ចុះតម្លៃទេ (ដឹកជញ្ជូនគិតថ្លៃពេញ \$1.50)។ ធ្វើការកុម្ម៉ង់ដើម្បីទទួលបានកាតក្នុងគណនី!',
+                                'No discount cards yet (standard \$1.50 delivery). Place an order to earn your personal card!',
+                              ),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textSecondaryOf(context),
+                              ),
                             ),
-                          ),
+                          ],
                         ],
                         if (cart.promoCode != null) ...[
                           const SizedBox(height: 10),

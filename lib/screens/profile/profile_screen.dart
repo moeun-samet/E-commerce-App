@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/storage/storage_service.dart';
@@ -824,12 +825,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ],
             ),
-            LiquidGlassContainer(
-              borderRadius: 22,
-              blurSigma: 20,
-              padding: const EdgeInsets.all(14),
-              child: _discountCards.isEmpty
-                  ? Text(
+            _discountCards.isEmpty
+                ? LiquidGlassContainer(
+                    borderRadius: 22,
+                    blurSigma: 20,
+                    padding: const EdgeInsets.all(14),
+                    child: Text(
                       AppSettingsController.instance.tr(
                         'មិនទាន់មានកាតបញ្ចុះតម្លៃទេ។ កុម្ម៉ង់ទំនិញដើម្បីទទួលបានកាតបញ្ចុះតម្លៃក្នុងគណនី!',
                         'No discount cards yet. Place an order to earn reward cards!',
@@ -838,66 +839,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         fontSize: 12,
                         color: AppColors.textSecondaryOf(context),
                       ),
-                    )
-                  : Column(
-                      children: _discountCards.map((card) {
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 5,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF0A84FF),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  card.badgeText,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      card.title,
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.textPrimaryOf(context),
-                                      ),
-                                    ),
-                                    if (card.description != null &&
-                                        card.description!.isNotEmpty)
-                                      Text(
-                                        card.description!,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: AppColors.textSecondaryOf(
-                                            context,
-                                          ),
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      }).toList(),
                     ),
-            ),
+                  )
+                : SizedBox(
+                    height: 186,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: _discountCards.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 12),
+                      itemBuilder: (context, index) {
+                        final card = _discountCards[index];
+                        return _WalletDiscountCard(
+                          card: card,
+                          ownerName: user?.displayName ?? 'អតិថិជន',
+                          onCopyCode: () {
+                            Clipboard.setData(ClipboardData(text: card.code));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'បានចម្លងលេខសម្ងាត់កាត "${card.code}"',
+                                ),
+                                behavior: SnackBarBehavior.floating,
+                                duration: const Duration(seconds: 2),
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
+                  ),
             const SizedBox(height: 18),
 
             // Section 2: Preferences & Support
@@ -1138,6 +1108,237 @@ class _ProfileTile extends StatelessWidget {
               ? const Icon(Icons.chevron_right_rounded,
                   size: 20, color: AppColors.textMuted)
               : null),
+    );
+  }
+}
+
+class _WalletDiscountCard extends StatelessWidget {
+  final DiscountCardModel card;
+  final String ownerName;
+  final VoidCallback onCopyCode;
+
+  const _WalletDiscountCard({
+    required this.card,
+    required this.ownerName,
+    required this.onCopyCode,
+  });
+
+  List<Color> _gradientColors() {
+    if (card.isFreeShipping) {
+      return const [
+        Color(0xFFD97706),
+        Color(0xFF92400E),
+        Color(0xFF451A03),
+      ];
+    }
+    if (card.discountType == 'FIXED') {
+      return const [
+        Color(0xFF059669),
+        Color(0xFF065F46),
+        Color(0xFF022C22),
+      ];
+    }
+    return const [
+      Color(0xFF0A84FF),
+      Color(0xFF1E3A8A),
+      Color(0xFF0F172A),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = _gradientColors();
+    return Container(
+      width: 296,
+      height: 178,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: colors,
+        ),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.30),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: colors.first.withValues(alpha: 0.28),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Stack(
+          children: [
+            Positioned(
+              top: -36,
+              right: -28,
+              child: Container(
+                width: 130,
+                height: 130,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.10),
+                ),
+              ),
+            ),
+            Positioned(
+              bottom: -44,
+              left: -24,
+              child: Container(
+                width: 110,
+                height: 110,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.06),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 30,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(5),
+                          gradient: const LinearGradient(
+                            colors: [
+                              Color(0xFFFDE68A),
+                              Color(0xFFF59E0B),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Text(
+                        'MULTI SHOP CARD',
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.1,
+                        ),
+                      ),
+                      const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.22),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.45),
+                          ),
+                        ),
+                        child: Text(
+                          card.badgeText,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        card.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: onCopyCode,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.24),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.22),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                card.code,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 1.2,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              const Icon(
+                                Icons.copy_rounded,
+                                size: 14,
+                                color: Colors.white70,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '$ownerName • ប្រើបានតែគណនីនេះ',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        card.minOrderAmount > 0
+                            ? 'ចាប់ពី \$${card.minOrderAmount.toStringAsFixed(0)}'
+                            : 'គ្មានកំណត់',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

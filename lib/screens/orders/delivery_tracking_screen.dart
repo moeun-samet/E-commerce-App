@@ -445,7 +445,7 @@ class _DeliveryTrackingScreenState extends State<DeliveryTrackingScreen> {
     return LiquidGlassBackdrop(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-      appBar: AppBar(
+      appBar: LiquidGlassAppBar(
         title: Text('តាមដានការដឹក #${widget.orderId}'),
         actions: [
           IconButton(

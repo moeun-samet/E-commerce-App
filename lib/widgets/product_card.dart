@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../core/constants/app_colors.dart';
@@ -28,25 +29,46 @@ class _ProductCardState extends State<ProductCard> {
       scale: _pressed ? 0.97 : 1.0,
       duration: const Duration(milliseconds: 110),
       curve: Curves.easeOut,
-      child: Material(
-        color: Colors.white.withValues(alpha: 0.82),
-        elevation: 0,
-        shadowColor: const Color(0x140F172A),
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
+      child: Container(
+        decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
-          side: BorderSide(
-            color: Colors.white.withValues(alpha: 0.92),
-            width: 1.2,
-          ),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x140F172A),
+              blurRadius: 20,
+              offset: Offset(0, 8),
+            ),
+          ],
         ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(22),
-          onTapDown: (_) => setState(() => _pressed = true),
-          onTapUp: (_) => setState(() => _pressed = false),
-          onTapCancel: () => setState(() => _pressed = false),
-          onTap: widget.onTap,
-          child: Column(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Colors.white.withValues(alpha: 0.86),
+                    Colors.white.withValues(alpha: 0.62),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.94),
+                  width: 1.3,
+                ),
+              ),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(24),
+                  onTapDown: (_) => setState(() => _pressed = true),
+                  onTapUp: (_) => setState(() => _pressed = false),
+                  onTapCancel: () => setState(() => _pressed = false),
+                  onTap: widget.onTap,
+                  child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Image Stack with badges
@@ -239,7 +261,11 @@ class _ProductCardState extends State<ProductCard> {
             ),
           ],
         ),
-      ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

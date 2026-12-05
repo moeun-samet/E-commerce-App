@@ -255,7 +255,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(
+      appBar: LiquidGlassAppBar(
         title: const Text('គណនីរបស់ខ្ញុំ'),
         actions: [
           IconButton(

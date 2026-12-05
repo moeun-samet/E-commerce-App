@@ -97,8 +97,8 @@ class _DeliveryLocationPickerState extends State<DeliveryLocationPicker> {
     return LiquidGlassBackdrop(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        title: const Text('ជ្រើសទីតាំងទទួលទំនិញ'),
+      appBar: const LiquidGlassAppBar(
+        title: Text('ជ្រើសទីតាំងទទួលទំនិញ'),
       ),
       body: Column(
         children: [
@@ -189,36 +189,41 @@ class _DeliveryLocationPickerState extends State<DeliveryLocationPicker> {
           SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _isLocating ? null : _useCurrentLocation,
-                      icon: _isLocating
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.my_location),
-                      label: const Text('ទីតាំងបច្ចុប្បន្ន'),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+              child: LiquidGlassContainer(
+                borderRadius: 24,
+                blurSigma: 20,
+                padding: const EdgeInsets.all(10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _isLocating ? null : _useCurrentLocation,
+                        icon: _isLocating
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.my_location),
+                        label: const Text('ទីតាំងបច្ចុប្បន្ន'),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ValueListenableBuilder<LatLng?>(
-                      valueListenable: _selectedLocation,
-                      builder: (context, location, _) {
-                        return FilledButton.icon(
-                          onPressed: location == null ? null : _confirmLocation,
-                          icon: const Icon(Icons.check),
-                          label: const Text('ប្រើទីតាំងនេះ'),
-                        );
-                      },
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: ValueListenableBuilder<LatLng?>(
+                        valueListenable: _selectedLocation,
+                        builder: (context, location, _) {
+                          return FilledButton.icon(
+                            onPressed: location == null ? null : _confirmLocation,
+                            icon: const Icon(Icons.check),
+                            label: const Text('ប្រើទីតាំងនេះ'),
+                          );
+                        },
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

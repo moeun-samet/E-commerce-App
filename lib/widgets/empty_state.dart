@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/constants/app_colors.dart';
 import 'custom_button.dart';
+import 'liquid_glass.dart';
 
 class EmptyState extends StatelessWidget {
   final IconData icon;
@@ -22,19 +23,27 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 32.0, vertical: 24.0),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 80,
-              height: 80,
-              decoration: const BoxDecoration(
-                color: Color(0xFFF1F5F9),
-                shape: BoxShape.circle,
+        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
+        child: LiquidGlassContainer(
+          borderRadius: 28,
+          blurSigma: 20,
+          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 28.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 76,
+                height: 76,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.08),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.9),
+                    width: 1.2,
+                  ),
+                ),
+                child: Icon(icon, size: 36, color: AppColors.primary),
               ),
-              child: Icon(icon, size: 40, color: AppColors.textMuted),
-            ),
             const SizedBox(height: 16),
             Text(
               title,
@@ -65,6 +74,7 @@ class EmptyState extends StatelessWidget {
               ),
             ],
           ],
+        ),
         ),
       ),
     );

@@ -41,7 +41,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(
+      appBar: LiquidGlassAppBar(
         title: const Text('ប្រវត្តិការកុម្ម៉ង់ (Order History)'),
         actions: [
           IconButton(

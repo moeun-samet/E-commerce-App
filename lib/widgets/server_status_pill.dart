@@ -70,8 +70,12 @@ class _ServerStatusPillState extends State<ServerStatusPill> {
         width: widget.fullWidth ? double.infinity : null,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: bgColor,
+          color: bgColor.withValues(alpha: 0.80),
           borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.92),
+            width: 1.1,
+          ),
         ),
         child: Row(
           mainAxisSize: widget.fullWidth ? MainAxisSize.max : MainAxisSize.min,

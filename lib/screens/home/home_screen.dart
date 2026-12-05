@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/constants/app_colors.dart';
@@ -307,62 +308,238 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
   void _showBranchPicker() {
     showModalBottomSheet(
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
-                child: Text(
-                  'ជ្រើសរើសសាខាហាង (Select Store Branch)',
-                  style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary),
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        child: LiquidGlassContainer(
+          borderRadius: 28,
+          blurSigma: 24,
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 12),
+                    decoration: BoxDecoration(
+                      color: AppColors.textMuted.withValues(alpha: 0.4),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
                 ),
-              ),
-              const Divider(),
-              ..._branches.map((b) {
-                final isSelected = _selectedBranch?.id == b.id;
-                return ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: isSelected
-                        ? AppColors.primary
-                        : const Color(0xFFF1F5F9),
-                    child: Icon(
-                      Icons.storefront,
-                      size: 20,
-                      color: isSelected ? Colors.white : AppColors.primary,
-                    ),
-                  ),
-                  title: Text(
-                    b.name,
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 20.0, vertical: 6.0),
+                  child: Text(
+                    'ជ្រើសរើសសាខាហាង (Select Store Branch)',
                     style: TextStyle(
-                      fontWeight:
-                          isSelected ? FontWeight.bold : FontWeight.w600,
-                      color: isSelected
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary),
+                  ),
+                ),
+                Divider(color: AppColors.border.withValues(alpha: 0.5)),
+                ..._branches.map((b) {
+                  final isSelected = _selectedBranch?.id == b.id;
+                  return ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: isSelected
                           ? AppColors.primary
-                          : AppColors.textPrimary,
+                          : AppColors.primary.withValues(alpha: 0.10),
+                      child: Icon(
+                        Icons.storefront,
+                        size: 20,
+                        color: isSelected ? Colors.white : AppColors.primary,
+                      ),
+                    ),
+                    title: Text(
+                      b.name,
+                      style: TextStyle(
+                        fontWeight:
+                            isSelected ? FontWeight.bold : FontWeight.w600,
+                        color: isSelected
+                            ? AppColors.primary
+                            : AppColors.textPrimary,
+                      ),
+                    ),
+                    subtitle:
+                        Text(b.address, style: const TextStyle(fontSize: 12)),
+                    trailing: isSelected
+                        ? const Icon(Icons.check_circle, color: AppColors.primary)
+                        : null,
+                    onTap: () {
+                      setState(() => _selectedBranch = b);
+                      Navigator.pop(ctx);
+                    },
+                  );
+                }),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showProductDetailSheet(Product product) {
+    int qty = 1;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            12,
+            0,
+            12,
+            12 + MediaQuery.viewInsetsOf(ctx).bottom,
+          ),
+          child: LiquidGlassContainer(
+            borderRadius: 30,
+            blurSigma: 26,
+            padding: const EdgeInsets.all(18),
+            child: SafeArea(
+              top: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      margin: const EdgeInsets.only(bottom: 14),
+                      decoration: BoxDecoration(
+                        color: AppColors.textMuted.withValues(alpha: 0.4),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
                     ),
                   ),
-                  subtitle:
-                      Text(b.address, style: const TextStyle(fontSize: 12)),
-                  trailing: isSelected
-                      ? const Icon(Icons.check_circle, color: AppColors.primary)
-                      : null,
-                  onTap: () {
-                    setState(() => _selectedBranch = b);
-                    Navigator.pop(ctx);
-                  },
-                );
-              }),
-            ],
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(22),
+                    child: AspectRatio(
+                      aspectRatio: 1.6,
+                      child: CachedNetworkImage(
+                        imageUrl: product.imageUrl,
+                        fit: BoxFit.cover,
+                        errorWidget: (_, __, ___) => Container(
+                          color: const Color(0xFFF1F5F9),
+                          child: const Icon(Icons.fastfood_outlined,
+                              size: 44, color: AppColors.textMuted),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          product.name,
+                          style: const TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        product.formattedPrice,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (product.description.trim().isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      product.description,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppColors.textSecondary,
+                        height: 1.45,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      LiquidGlassContainer(
+                        borderRadius: 16,
+                        blurSigma: 14,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              onPressed: qty > 1
+                                  ? () => setSheetState(() => qty--)
+                                  : null,
+                              icon: const Icon(Icons.remove_rounded, size: 18),
+                            ),
+                            Text(
+                              '$qty',
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            IconButton(
+                              onPressed: qty < product.stock
+                                  ? () => setSheetState(() => qty++)
+                                  : null,
+                              icon: const Icon(Icons.add_rounded, size: 18),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: SizedBox(
+                          height: 50,
+                          child: ElevatedButton.icon(
+                            onPressed: product.inStock
+                                ? () {
+                                    for (int i = 0; i < qty; i++) {
+                                      CartController.instance.addItem(product);
+                                    }
+                                    Navigator.pop(ctx);
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                            'បានបន្ថែម ${qty}x "${product.name}" ទៅកន្ត្រក!'),
+                                        behavior: SnackBarBehavior.floating,
+                                        duration: const Duration(seconds: 2),
+                                      ),
+                                    );
+                                  }
+                                : null,
+                            icon: const Icon(Icons.shopping_bag_outlined,
+                                size: 18),
+                            label: Text(
+                              'បន្ថែម • \$${(product.price * qty).toStringAsFixed(2)}',
+                              style: const TextStyle(
+                                  fontSize: 14, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -375,7 +552,7 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(
+      appBar: LiquidGlassAppBar(
         title: Row(
           children: [
             CircleAvatar(
@@ -444,30 +621,38 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
         color: AppColors.primary,
         child: CustomScrollView(
           slivers: [
-            // Search Input
+            // Search Input (Liquid Glass)
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                child: TextField(
-                  controller: _searchController,
-                  onChanged: (val) {
-                    setState(() => _searchQuery = val);
-                    _scheduleProductFilter();
-                  },
-                  decoration: InputDecoration(
-                    hintText: 'ស្វែងរកមុខម្ហូប ភេសជ្ជៈ ឬទំនិញ...',
-                    prefixIcon: const Icon(Icons.search,
-                        color: AppColors.textSecondary),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear, size: 18),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => _searchQuery = '');
-                              _scheduleProductFilter();
-                            },
-                          )
-                        : null,
+                child: LiquidGlassContainer(
+                  borderRadius: 22,
+                  blurSigma: 20,
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: (val) {
+                      setState(() => _searchQuery = val);
+                      _scheduleProductFilter();
+                    },
+                    decoration: InputDecoration(
+                      filled: false,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      hintText: 'ស្វែងរកមុខម្ហូប ភេសជ្ជៈ ឬទំនិញ...',
+                      prefixIcon: const Icon(Icons.search,
+                          color: AppColors.textSecondary),
+                      suffixIcon: _searchController.text.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.clear, size: 18),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _searchQuery = '');
+                                _scheduleProductFilter();
+                              },
+                            )
+                          : null,
+                    ),
                   ),
                 ),
               ),
@@ -648,7 +833,11 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
                   ),
                   delegate: SliverChildBuilderDelegate(
                     (context, index) {
-                      return ProductCard(product: _products[index]);
+                      final product = _products[index];
+                      return ProductCard(
+                        product: product,
+                        onTap: () => _showProductDetailSheet(product),
+                      );
                     },
                     childCount: _products.length,
                   ),

@@ -246,7 +246,7 @@ class _CartScreenState extends State<CartScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(
+      appBar: LiquidGlassAppBar(
         title: const Text('កន្ត្រកទំនិញ (Shopping Cart)'),
         actions: [
           ListenableBuilder(

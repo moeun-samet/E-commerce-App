@@ -226,7 +226,7 @@ class _DriverScreenState extends State<DriverScreen>
     return LiquidGlassBackdrop(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-      appBar: AppBar(
+      appBar: LiquidGlassAppBar(
         title: const Text('ការងារដឹកជញ្ជូន'),
         actions: [
           IconButton(

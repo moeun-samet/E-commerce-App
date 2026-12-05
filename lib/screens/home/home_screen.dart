@@ -43,15 +43,18 @@ class _HomeScreenState extends State<HomeScreen> {
           fit: StackFit.expand,
           children: List.generate(_tabs.length, (index) {
             final active = _currentNavIndex == index;
+            final offset = active
+                ? Offset.zero
+                : Offset(index < _currentNavIndex ? -0.04 : 0.04, 0);
             return IgnorePointer(
               ignoring: !active,
-              child: AnimatedOpacity(
-                opacity: active ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 240),
+              child: AnimatedSlide(
+                offset: offset,
+                duration: const Duration(milliseconds: 260),
                 curve: Curves.easeOutCubic,
-                child: AnimatedScale(
-                  scale: active ? 1.0 : 0.97,
-                  duration: const Duration(milliseconds: 240),
+                child: AnimatedOpacity(
+                  opacity: active ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 220),
                   curve: Curves.easeOutCubic,
                   child: _tabs[index],
                 ),
@@ -89,32 +92,44 @@ class _HomeScreenState extends State<HomeScreen> {
                 height: 74,
                 padding:
                     const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-                child: Row(
-                        children: List.generate(items.length, (index) {
-                          final selected = _currentNavIndex == index;
-                          final item = items[index];
-                          const activeBlue = Color(0xFF0A84FF);
-
-                          return Expanded(
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 240),
-                              curve: Curves.easeOutCubic,
-                              margin:
-                                  const EdgeInsets.symmetric(horizontal: 2),
-                              decoration: BoxDecoration(
-                                color: selected
-                                    ? const Color(0xFFE5E7EB)
-                                        .withValues(alpha: 0.72)
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(28),
-                                border: selected
-                                    ? Border.all(
-                                        color:
-                                            Colors.white.withValues(alpha: 0.8),
-                                        width: 1,
-                                      )
-                                    : null,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final slotWidth = constraints.maxWidth / items.length;
+                    const activeBlue = Color(0xFF0A84FF);
+                    return Stack(
+                      children: [
+                        AnimatedPositioned(
+                          duration: const Duration(milliseconds: 280),
+                          curve: Curves.easeOutCubic,
+                          left: (_currentNavIndex * slotWidth) + 2,
+                          top: 0,
+                          bottom: 0,
+                          width: slotWidth - 4,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE5E7EB)
+                                  .withValues(alpha: 0.72),
+                              borderRadius: BorderRadius.circular(28),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.85),
+                                width: 1.1,
                               ),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x120F172A),
+                                  blurRadius: 10,
+                                  offset: Offset(0, 3),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        Row(
+                          children: List.generate(items.length, (index) {
+                            final selected = _currentNavIndex == index;
+                            final item = items[index];
+
+                            return Expanded(
                               child: Material(
                                 color: Colors.transparent,
                                 borderRadius: BorderRadius.circular(28),
@@ -125,54 +140,45 @@ class _HomeScreenState extends State<HomeScreen> {
                                   child: Column(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      AnimatedScale(
-                                        scale: selected ? 1.04 : 1.0,
-                                        duration:
-                                            const Duration(milliseconds: 220),
-                                        curve: Curves.easeOutBack,
-                                        child: Badge(
-                                          isLabelVisible:
-                                              index == 2 && cartCount > 0,
-                                          label: Text('$cartCount'),
-                                          child: AnimatedContainer(
-                                            duration: const Duration(
-                                                milliseconds: 220),
-                                            curve: Curves.easeOutCubic,
-                                            width: 34,
-                                            height: 34,
-                                            decoration: BoxDecoration(
-                                              shape: BoxShape.circle,
-                                              color: selected
-                                                  ? activeBlue
-                                                  : Colors.transparent,
-                                              boxShadow: selected
-                                                  ? [
-                                                      BoxShadow(
-                                                        color: activeBlue
-                                                            .withValues(
-                                                                alpha: 0.35),
-                                                        blurRadius: 10,
-                                                        offset:
-                                                            const Offset(0, 3),
-                                                      ),
-                                                    ]
-                                                  : null,
-                                            ),
-                                            child: Icon(
-                                              selected ? item.$2 : item.$1,
-                                              size: 20,
-                                              color: selected
-                                                  ? Colors.white
-                                                  : const Color(0xFF1E293B),
-                                            ),
+                                      Badge(
+                                        isLabelVisible:
+                                            index == 2 && cartCount > 0,
+                                        label: Text('$cartCount'),
+                                        child: Container(
+                                          width: 34,
+                                          height: 34,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: selected
+                                                ? activeBlue
+                                                : Colors.transparent,
+                                            boxShadow: selected
+                                                ? [
+                                                    BoxShadow(
+                                                      color: activeBlue
+                                                          .withValues(
+                                                              alpha: 0.32),
+                                                      blurRadius: 10,
+                                                      offset:
+                                                          const Offset(0, 3),
+                                                    ),
+                                                  ]
+                                                : null,
+                                          ),
+                                          child: Icon(
+                                            selected ? item.$2 : item.$1,
+                                            size: 20,
+                                            color: selected
+                                                ? Colors.white
+                                                : const Color(0xFF1E293B),
                                           ),
                                         ),
                                       ),
                                       const SizedBox(height: 3),
-                                      AnimatedDefaultTextStyle(
-                                        duration:
-                                            const Duration(milliseconds: 200),
-                                        curve: Curves.easeOut,
+                                      Text(
+                                        item.$3,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
                                           fontSize: 10,
                                           height: 1.1,
@@ -183,23 +189,21 @@ class _HomeScreenState extends State<HomeScreen> {
                                               ? activeBlue
                                               : const Color(0xFF1E293B),
                                         ),
-                                        child: Text(
-                                          item.$3,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
                                       ),
                                     ],
                                   ),
                                 ),
                               ),
-                            ),
-                          );
-                        }),
-                      ),
-                    ),
-                  ),
-                );
+                            );
+                          }),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ),
+          );
         },
       ),
     );

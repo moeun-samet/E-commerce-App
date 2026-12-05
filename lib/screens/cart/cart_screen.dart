@@ -1,11 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/storage/storage_service.dart';
 import '../../services/order_service.dart';
 import '../../state/cart_controller.dart';
+import '../../utils/khqr_generator.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
 import '../../widgets/empty_state.dart';
@@ -34,6 +37,7 @@ class _CartScreenState extends State<CartScreen> {
 
   Timer? _deliveryInfoSaveTimer;
   LatLng? _deliveryLocation;
+  String _paymentMethod = 'QR Code (KHQR)';
   bool _isPlacingOrder = false;
   bool _deliveryInfoSaveFailureReported = false;
 
@@ -179,6 +183,11 @@ class _CartScreenState extends State<CartScreen> {
 
     await _saveDeliveryInfo();
 
+    if (_paymentMethod == 'QR Code (KHQR)') {
+      final paid = await _showQrPaymentModal(cart.grandTotal);
+      if (!paid || !mounted) return;
+    }
+
     setState(() => _isPlacingOrder = true);
 
     try {
@@ -188,6 +197,7 @@ class _CartScreenState extends State<CartScreen> {
         note: _noteController.text.trim(),
         deliveryLatitude: _deliveryLocation?.latitude,
         deliveryLongitude: _deliveryLocation?.longitude,
+        paymentMethod: _paymentMethod,
         promoCode: cart.promoCode,
         items: cart.toOrderPayload(),
       );
@@ -222,6 +232,185 @@ class _CartScreenState extends State<CartScreen> {
         ),
       );
     }
+  }
+
+  Future<bool> _showQrPaymentModal(double amount) async {
+    final millis = DateTime.now().millisecondsSinceEpoch.toString();
+    final refId = 'OMNI${millis.substring(millis.length - 6)}';
+    final qrPayload = KhqrGenerator.buildPayload(
+      amount: amount,
+      referenceId: refId,
+    );
+
+    final result = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        child: LiquidGlassContainer(
+          borderRadius: 28,
+          blurSigma: 24,
+          padding: const EdgeInsets.all(20),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // KHQR Header Banner
+                Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFDC2626), Color(0xFFB91C1C)],
+                    ),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'KHQR',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.5,
+                        ),
+                      ),
+                      Text(
+                        'Multi Shop',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Text(
+                  'ស្កេន QR Code ដើម្បីទូទាត់ប្រាក់',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '\$${amount.toStringAsFixed(2)}',
+                  style: const TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.primary,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+                const SizedBox(height: 14),
+
+                // Scannable QR Code Card
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(color: AppColors.borderLight, width: 1.2),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x140F172A),
+                        blurRadius: 16,
+                        offset: Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: QrImageView(
+                    data: qrPayload,
+                    version: QrVersions.auto,
+                    size: 205,
+                    backgroundColor: Colors.white,
+                    errorCorrectionLevel: QrErrorCorrectLevel.M,
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // Reference Pill
+                InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () {
+                    Clipboard.setData(ClipboardData(text: refId));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('បានចម្លងលេខយោង $refId'),
+                        behavior: SnackBarBehavior.floating,
+                        duration: const Duration(seconds: 2),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Ref: $refId',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        const Icon(Icons.copy_rounded,
+                            size: 13, color: AppColors.primary),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.success,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    onPressed: () => Navigator.pop(ctx, true),
+                    icon: const Icon(Icons.check_circle_outline, size: 20),
+                    label: const Text(
+                      'ខ្ញុំបានស្កេនបង់ប្រាក់រួចរាល់',
+                      style:
+                          TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text(
+                    'បោះបង់',
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    return result ?? false;
   }
 
   void _applyVoucher() {
@@ -614,9 +803,51 @@ class _CartScreenState extends State<CartScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // Order Price Breakdown Card
+                // Payment Method Card
                 LiquidGlassEntrance(
                   index: 3,
+                  child: LiquidGlassContainer(
+                    borderRadius: 24,
+                    blurSigma: 20,
+                    padding: const EdgeInsets.all(16.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'វិធីសាស្ត្រទូទាត់ប្រាក់ (Payment)',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        _PaymentOptionTile(
+                          icon: Icons.qr_code_2_rounded,
+                          title: 'ទូទាត់តាម QR Code (KHQR)',
+                          subtitle: 'ស្កេនបង់ប្រាក់ភ្លាមៗមុនពេលដឹកជញ្ជូន',
+                          selected: _paymentMethod == 'QR Code (KHQR)',
+                          onTap: () => setState(
+                              () => _paymentMethod = 'QR Code (KHQR)'),
+                        ),
+                        const SizedBox(height: 8),
+                        _PaymentOptionTile(
+                          icon: Icons.payments_outlined,
+                          title: 'បង់ប្រាក់ពេលទទួលទំនិញ (Cash)',
+                          subtitle: 'ទូទាត់ជាសាច់ប្រាក់ផ្ទាល់ជាមួយអ្នកដឹក',
+                          selected: _paymentMethod == 'Cash on Delivery',
+                          onTap: () => setState(
+                              () => _paymentMethod = 'Cash on Delivery'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // Order Price Breakdown Card
+                LiquidGlassEntrance(
+                  index: 4,
                   child: LiquidGlassContainer(
                     borderRadius: 24,
                     blurSigma: 20,
@@ -701,9 +932,12 @@ class _CartScreenState extends State<CartScreen> {
 
                 // Checkout Button
                 CustomButton(
-                  text:
-                      'បញ្ជាក់ការកុម្ម៉ង់ • \$${cart.grandTotal.toStringAsFixed(2)}',
-                  icon: Icons.delivery_dining,
+                  text: _paymentMethod == 'QR Code (KHQR)'
+                      ? 'បង់ប្រាក់តាម QR • \$${cart.grandTotal.toStringAsFixed(2)}'
+                      : 'បញ្ជាក់ការកុម្ម៉ង់ • \$${cart.grandTotal.toStringAsFixed(2)}',
+                  icon: _paymentMethod == 'QR Code (KHQR)'
+                      ? Icons.qr_code_scanner_rounded
+                      : Icons.delivery_dining,
                   onPressed: _handlePlaceOrder,
                   isLoading: _isPlacingOrder,
                   height: 52,
@@ -713,6 +947,95 @@ class _CartScreenState extends State<CartScreen> {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _PaymentOptionTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _PaymentOptionTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: selected
+              ? AppColors.primary.withValues(alpha: 0.08)
+              : Colors.white.withValues(alpha: 0.55),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: selected
+                ? AppColors.primary
+                : Colors.white.withValues(alpha: 0.9),
+            width: selected ? 1.4 : 1.1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: selected
+                    ? AppColors.primary
+                    : AppColors.primary.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                icon,
+                color: selected ? Colors.white : AppColors.primary,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              selected
+                  ? Icons.radio_button_checked_rounded
+                  : Icons.radio_button_off_rounded,
+              color: selected ? AppColors.primary : AppColors.textMuted,
+              size: 20,
+            ),
+          ],
+        ),
       ),
     );
   }

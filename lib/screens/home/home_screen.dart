@@ -258,44 +258,54 @@ class _HomeScreenState extends State<HomeScreen> {
                                         curve: Curves.easeOutBack,
                                 child: Container(
                                   decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                      colors: Theme.of(context).brightness ==
-                                              Brightness.dark
-                                          ? [
-                                              Colors.white.withValues(
-                                                  alpha: (_isDraggingNav ||
-                                                          _isPressingNav)
-                                                      ? 0.12
-                                                      : 0.06),
-                                              Colors.white.withValues(
-                                                  alpha: 0.02),
-                                            ]
-                                          : [
-                                              Colors.white.withValues(
-                                                  alpha: (_isDraggingNav ||
-                                                          _isPressingNav)
-                                                      ? 0.10
-                                                      : 0.05),
-                                              Colors.white.withValues(
-                                                  alpha: 0.01),
-                                            ],
-                                    ),
                                     borderRadius: BorderRadius.circular(28),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: Color((_isDraggingNav ||
-                                                _isPressingNav)
-                                            ? 0x200F172A
-                                            : 0x0E0F172A),
+                                        color: Theme.of(context).brightness ==
+                                                Brightness.dark
+                                            ? Colors.black.withValues(
+                                                alpha: (_isDraggingNav ||
+                                                        _isPressingNav)
+                                                    ? 0.55
+                                                    : 0.35)
+                                            : const Color(0xFF0F172A).withValues(
+                                                alpha: (_isDraggingNav ||
+                                                        _isPressingNav)
+                                                    ? 0.22
+                                                    : 0.13),
                                         blurRadius:
                                             (_isDraggingNav || _isPressingNav)
-                                                ? 16
-                                                : 8,
-                                        offset: const Offset(0, 3),
+                                                ? 22
+                                                : 12,
+                                        spreadRadius:
+                                            (_isDraggingNav || _isPressingNav)
+                                                ? 1.5
+                                                : 0.0,
+                                        offset: Offset(
+                                            0,
+                                            (_isDraggingNav || _isPressingNav)
+                                                ? 8
+                                                : 4),
+                                      ),
+                                      BoxShadow(
+                                        color: Colors.white.withValues(
+                                          alpha: Theme.of(context).brightness ==
+                                                  Brightness.dark
+                                              ? 0.08
+                                              : 0.45,
+                                        ),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, -2),
                                       ),
                                     ],
+                                  ),
+                                  child: CustomPaint(
+                                    painter: _WaterDropletPainter(
+                                      isDark: Theme.of(context).brightness ==
+                                          Brightness.dark,
+                                      isActive:
+                                          _isDraggingNav || _isPressingNav,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -1337,5 +1347,85 @@ class _PromoBannerCarouselState extends State<_PromoBannerCarousel> {
         ),
       ],
     );
+  }
+}
+
+class _WaterDropletPainter extends CustomPainter {
+  final bool isDark;
+  final bool isActive;
+
+  const _WaterDropletPainter({
+    required this.isDark,
+    required this.isActive,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(28));
+
+    canvas.save();
+    canvas.clipRRect(rrect);
+
+    // Subtle 3D convex volume dome (bright top-left, soft cool depth bottom)
+    final bodyPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: isDark
+            ? [
+                Colors.white.withValues(alpha: isActive ? 0.22 : 0.14),
+                Colors.white.withValues(alpha: 0.02),
+                Colors.white.withValues(alpha: isActive ? 0.12 : 0.06),
+              ]
+            : [
+                Colors.white.withValues(alpha: isActive ? 0.42 : 0.28),
+                Colors.white.withValues(alpha: 0.02),
+                const Color(0xFFBAE6FD).withValues(alpha: isActive ? 0.22 : 0.12),
+              ],
+        stops: const [0.0, 0.52, 1.0],
+      ).createShader(rect);
+    canvas.drawRRect(rrect, bodyPaint);
+
+    // Glossy specular catch-light near top of droplet
+    final glossRect = Rect.fromLTWH(
+      size.width * 0.16,
+      4,
+      size.width * 0.68,
+      size.height * 0.32,
+    );
+    final glossPaint = Paint()
+      ..shader = RadialGradient(
+        center: const Alignment(0, -0.4),
+        radius: 0.85,
+        colors: [
+          Colors.white.withValues(alpha: isDark ? 0.28 : 0.65),
+          Colors.white.withValues(alpha: 0.0),
+        ],
+      ).createShader(glossRect);
+    canvas.drawOval(glossRect, glossPaint);
+
+    // Soft bottom caustic glow (light exiting bottom of water drop)
+    final causticRect = Rect.fromLTWH(
+      size.width * 0.20,
+      size.height * 0.68,
+      size.width * 0.60,
+      size.height * 0.28,
+    );
+    final causticPaint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          const Color(0xFF64D2FF).withValues(alpha: isActive ? 0.28 : 0.16),
+          Colors.transparent,
+        ],
+      ).createShader(causticRect);
+    canvas.drawOval(causticRect, causticPaint);
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_WaterDropletPainter oldDelegate) {
+    return oldDelegate.isDark != isDark || oldDelegate.isActive != isActive;
   }
 }

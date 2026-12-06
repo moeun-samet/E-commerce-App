@@ -5,6 +5,7 @@ import '../../services/order_service.dart';
 import '../../state/app_settings_controller.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/liquid_glass.dart';
+import '../../widgets/shimmer_skeleton.dart';
 import '../../widgets/status_badge.dart';
 import 'delivery_tracking_screen.dart';
 
@@ -57,7 +58,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
             ],
           ),
           body: _isLoading
-              ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
+              ? const OrderListSkeleton(count: 5)
               : _orders.isEmpty
                   ? EmptyState(
                       icon: Icons.receipt_long_outlined,

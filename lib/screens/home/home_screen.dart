@@ -15,6 +15,7 @@ import '../../state/cart_controller.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/liquid_glass.dart';
 import '../../widgets/product_card.dart';
+import '../../widgets/shimmer_skeleton.dart';
 import '../cart/cart_screen.dart';
 import '../orders/orders_screen.dart';
 import '../profile/profile_screen.dart';
@@ -1037,10 +1038,8 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
 
             // Product Grid or Empty / Loading
             if (_isLoading)
-              const SliverFillRemaining(
-                child: Center(
-                  child: CircularProgressIndicator(color: AppColors.primary),
-                ),
+              const SliverToBoxAdapter(
+                child: ProductGridSkeleton(count: 6),
               )
             else if (_loadError != null && _products.isEmpty)
               SliverFillRemaining(

@@ -1064,7 +1064,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         : tr('ភ្លឺ (Light Mode)', 'Light Mode'),
                     trailingWidget: Switch.adaptive(
                       value: settings.isDarkMode,
+                      activeThumbColor: Colors.white,
                       activeTrackColor: AppColors.primary,
+                      inactiveThumbColor: settings.isDarkMode
+                          ? const Color(0xFFCBD5E1)
+                          : Colors.white,
+                      inactiveTrackColor: settings.isDarkMode
+                          ? const Color(0xFF334155)
+                          : const Color(0xFFCBD5E1),
                       onChanged: (dark) => settings.setThemeMode(
                         dark ? ThemeMode.dark : ThemeMode.light,
                       ),

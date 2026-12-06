@@ -562,18 +562,24 @@ class _CartScreenState extends State<CartScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
+                            Text(
                               'មុខទំនិញដែលបានជ្រើសរើស',
                               style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.bold,
-                                  color: AppColors.textPrimary),
+                                  color: Theme.of(context).brightness ==
+                                          Brightness.dark
+                                      ? Colors.white
+                                      : AppColors.textPrimary),
                             ),
                             Text(
                               '${cart.totalItemCount} មុខ',
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 12,
-                                  color: AppColors.textSecondary,
+                                  color: Theme.of(context).brightness ==
+                                          Brightness.dark
+                                      ? const Color(0xFFCBD5E1)
+                                      : AppColors.textSecondary,
                                   fontWeight: FontWeight.w600),
                             ),
                           ],
@@ -616,10 +622,14 @@ class _CartScreenState extends State<CartScreen> {
                                     children: [
                                       Text(
                                         product.name,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                             fontWeight: FontWeight.bold,
                                             fontSize: 13,
-                                            color: AppColors.textPrimary),
+                                            color:
+                                                Theme.of(context).brightness ==
+                                                        Brightness.dark
+                                                    ? Colors.white
+                                                    : AppColors.textPrimary),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -636,14 +646,29 @@ class _CartScreenState extends State<CartScreen> {
                                 ),
                                 Container(
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFF1F5F9),
+                                    color: Theme.of(context).brightness ==
+                                            Brightness.dark
+                                        ? const Color(0xFF1E293B)
+                                        : const Color(0xFFF1F5F9),
                                     borderRadius: BorderRadius.circular(10),
+                                    border: Theme.of(context).brightness ==
+                                            Brightness.dark
+                                        ? Border.all(
+                                            color: Colors.white
+                                                .withValues(alpha: 0.12))
+                                        : null,
                                   ),
                                   child: Row(
                                     children: [
                                       IconButton(
-                                        icon:
-                                            const Icon(Icons.remove, size: 16),
+                                        icon: Icon(
+                                          Icons.remove,
+                                          size: 16,
+                                          color: Theme.of(context).brightness ==
+                                                  Brightness.dark
+                                              ? Colors.white
+                                              : AppColors.textPrimary,
+                                        ),
                                         onPressed: () =>
                                             cart.removeItem(product),
                                         constraints: const BoxConstraints(
@@ -652,12 +677,24 @@ class _CartScreenState extends State<CartScreen> {
                                       ),
                                       Text(
                                         '$qty',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                             fontWeight: FontWeight.bold,
-                                            fontSize: 13),
+                                            fontSize: 13,
+                                            color:
+                                                Theme.of(context).brightness ==
+                                                        Brightness.dark
+                                                    ? Colors.white
+                                                    : AppColors.textPrimary),
                                       ),
                                       IconButton(
-                                        icon: const Icon(Icons.add, size: 16),
+                                        icon: Icon(
+                                          Icons.add,
+                                          size: 16,
+                                          color: Theme.of(context).brightness ==
+                                                  Brightness.dark
+                                              ? Colors.white
+                                              : AppColors.textPrimary,
+                                        ),
                                         onPressed: () => cart.addItem(product),
                                         constraints: const BoxConstraints(
                                             minWidth: 32, minHeight: 32),
@@ -686,17 +723,20 @@ class _CartScreenState extends State<CartScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Row(
+                        Row(
                           children: [
-                            Icon(Icons.location_on_outlined,
+                            const Icon(Icons.location_on_outlined,
                                 color: AppColors.primary, size: 20),
-                            SizedBox(width: 8),
+                            const SizedBox(width: 8),
                             Text(
                               'ព័ត៌មានដឹកជញ្ជូន (Delivery Details)',
                               style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.bold,
-                                  color: AppColors.textPrimary),
+                                  color: Theme.of(context).brightness ==
+                                          Brightness.dark
+                                      ? Colors.white
+                                      : AppColors.textPrimary),
                             ),
                           ],
                         ),
@@ -722,25 +762,36 @@ class _CartScreenState extends State<CartScreen> {
                           width: double.infinity,
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFFBF2),
+                            color: Theme.of(context).brightness ==
+                                    Brightness.dark
+                                ? const Color(0xFF141820)
+                                : const Color(0xFFFFFBF2),
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: AppColors.accent),
+                            border: Border.all(
+                              color: Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? AppColors.primary.withValues(alpha: 0.35)
+                                  : AppColors.accent,
+                            ),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Row(
+                              Row(
                                 children: [
-                                  Icon(Icons.location_on_outlined,
+                                  const Icon(Icons.location_on_outlined,
                                       color: AppColors.primary, size: 19),
-                                  SizedBox(width: 8),
+                                  const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
                                       'ទីតាំងទទួលទំនិញលើផែនទី',
                                       style: TextStyle(
                                         fontSize: 13,
                                         fontWeight: FontWeight.w700,
-                                        color: AppColors.textPrimary,
+                                        color: Theme.of(context).brightness ==
+                                                Brightness.dark
+                                            ? Colors.white
+                                            : AppColors.textPrimary,
                                       ),
                                     ),
                                   ),
@@ -751,9 +802,12 @@ class _CartScreenState extends State<CartScreen> {
                                 _deliveryLocation == null
                                     ? 'ដាក់ម្ជុលលើផែនទី ឬប្រើទីតាំងបច្ចុប្បន្ន ដើម្បីឱ្យអ្នកដឹករកទីតាំងបានងាយ។'
                                     : 'បានកំណត់ ${_deliveryLocation!.latitude.toStringAsFixed(5)}, ${_deliveryLocation!.longitude.toStringAsFixed(5)}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
-                                  color: AppColors.textSecondary,
+                                  color: Theme.of(context).brightness ==
+                                          Brightness.dark
+                                      ? const Color(0xFFCBD5E1)
+                                      : AppColors.textSecondary,
                                   height: 1.4,
                                 ),
                               ),

@@ -44,6 +44,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
       listenable: AppSettingsController.instance,
       builder: (context, _) {
         final tr = AppSettingsController.instance.tr;
+        final isDark = Theme.of(context).brightness == Brightness.dark;
         return Scaffold(
           backgroundColor: Colors.transparent,
           appBar: LiquidGlassAppBar(
@@ -119,7 +120,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                         style: TextStyle(
                                           fontWeight: FontWeight.bold,
                                           fontSize: 15,
-                                          color: AppColors.textPrimaryOf(context),
+                                          color: isDark
+                                              ? Colors.white
+                                              : AppColors.textPrimary,
                                         ),
                                       ),
                                     ),
@@ -132,7 +135,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                   itemsSummary,
                                   style: TextStyle(
                                     fontSize: 13,
-                                    color: AppColors.textSecondaryOf(context),
+                                    color: isDark
+                                        ? const Color(0xFFCBD5E1)
+                                        : AppColors.textSecondary,
                                   ),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
@@ -174,8 +179,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                       ),
                                       style: ElevatedButton.styleFrom(
                                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                        backgroundColor: const Color(0xFFE0F2FE),
-                                        foregroundColor: AppColors.primary,
+                                        backgroundColor: isDark
+                                            ? AppColors.primary.withValues(alpha: 0.22)
+                                            : const Color(0xFFE0F2FE),
+                                        foregroundColor: isDark
+                                            ? const Color(0xFF60A5FA)
+                                            : AppColors.primary,
                                         elevation: 0,
                                       ),
                                     ),

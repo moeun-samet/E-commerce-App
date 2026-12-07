@@ -170,14 +170,14 @@ class _SplashScreenState extends State<SplashScreen>
                     const SizedBox(height: 40),
 
                     // Frosted Liquid Glass Loading Pill
-                    LiquidGlassContainer(
+                    const LiquidGlassContainer(
                       borderRadius: 20,
                       blurSigma: 18,
-                      padding: const EdgeInsets.symmetric(
+                      padding: EdgeInsets.symmetric(
                         horizontal: 18,
                         vertical: 10,
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           SizedBox(

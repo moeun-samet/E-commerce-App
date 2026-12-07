@@ -4,15 +4,24 @@ import 'package:shared_preferences/shared_preferences.dart';
 class StorageService {
   static StorageService? _instance;
   static SharedPreferences? _prefs;
+  static Future<StorageService>? _initializing;
 
   StorageService._();
 
   static Future<StorageService> getInstance() async {
-    if (_instance == null) {
-      _instance = StorageService._();
-      _prefs = await SharedPreferences.getInstance();
+    if (_instance != null && _prefs != null) {
+      return _instance!;
     }
-    return _instance!;
+    _initializing ??= () async {
+      _prefs ??= await SharedPreferences.getInstance();
+      _instance ??= StorageService._();
+      return _instance!;
+    }();
+    try {
+      return await _initializing!;
+    } finally {
+      _initializing = null;
+    }
   }
 
   // Keys
@@ -28,6 +37,8 @@ class StorageService {
   static const String keyAnimationSpeed = 'omni_animation_speed';
   static const String keyLocaleCode = 'omni_locale_code';
   static const String keyThemeMode = 'omni_theme_mode';
+  static const String keyCachedBootstrap = 'omni_cached_bootstrap';
+  static const String keyCachedMyOrders = 'omni_cached_my_orders';
   static const String keyDeliverySoundType = 'omni_delivery_sound_type';
   static const String keyDeliverySoundVolume = 'omni_delivery_sound_volume';
 
@@ -192,9 +203,41 @@ class StorageService {
     return _prefs?.getDouble(keyDeliverySoundVolume);
   }
 
+  // Cached catalog bootstrap (categories, branches, products)
+  Future<bool> saveBootstrapCache(Map<String, dynamic> data) async {
+    return await _prefs?.setString(keyCachedBootstrap, jsonEncode(data)) ?? false;
+  }
+
+  Map<String, dynamic>? getBootstrapCache() {
+    final raw = _prefs?.getString(keyCachedBootstrap);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      return decoded is Map<String, dynamic> ? decoded : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<bool> saveMyOrdersCache(List<dynamic> data) async {
+    return await _prefs?.setString(keyCachedMyOrders, jsonEncode(data)) ?? false;
+  }
+
+  List<dynamic>? getMyOrdersCache() {
+    final raw = _prefs?.getString(keyCachedMyOrders);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      return decoded is List ? decoded : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   // Full Logout
   Future<void> clearAuth() async {
     await _prefs?.remove(keyToken);
     await _prefs?.remove(keyUser);
+    await _prefs?.remove(keyCachedMyOrders);
   }
 }

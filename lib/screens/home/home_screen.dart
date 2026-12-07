@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:web_socket_channel/web_socket_channel.dart';
 import '../../core/constants/app_colors.dart';
 import '../../models/branch_model.dart';
 import '../../models/category_model.dart';
@@ -31,6 +33,9 @@ class _HomeScreenState extends State<HomeScreen> {
   final OrderService _orderService = OrderService();
   final Map<int, String> _knownOrderStatuses = {};
   Timer? _deliveredMonitorTimer;
+  Timer? _wsReconnectTimer;
+  WebSocketChannel? _userEventsChannel;
+  StreamSubscription? _userEventsSub;
   bool _hasSeededOrderStatuses = false;
 
   int _currentNavIndex = 0;
@@ -43,23 +48,76 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _checkDeliveredOrders();
+    _connectUserOrderEvents();
     _deliveredMonitorTimer = Timer.periodic(
-      const Duration(seconds: 10),
+      const Duration(seconds: 8),
       (_) => _checkDeliveredOrders(),
     );
+  }
+
+  Future<void> _connectUserOrderEvents() async {
+    if (!AuthController.instance.isAuthenticated || !mounted) return;
+    _wsReconnectTimer?.cancel();
+    await _userEventsSub?.cancel();
+    await _userEventsChannel?.sink.close();
+    try {
+      final channel = await _orderService.connectToUserOrderEvents();
+      if (!mounted) {
+        await channel.sink.close();
+        return;
+      }
+      _userEventsChannel = channel;
+      _userEventsSub = channel.stream.listen(
+        (message) {
+          if (message is! String) return;
+          try {
+            final decoded = jsonDecode(message);
+            if (decoded is Map &&
+                decoded['type']?.toString().startsWith('order.') == true) {
+              unawaited(_checkDeliveredOrders());
+            }
+          } catch (_) {}
+        },
+        onError: (_) => _scheduleWsReconnect(),
+        onDone: _scheduleWsReconnect,
+      );
+    } catch (_) {
+      _scheduleWsReconnect();
+    }
+  }
+
+  void _scheduleWsReconnect() {
+    if (!mounted) return;
+    _wsReconnectTimer?.cancel();
+    _wsReconnectTimer = Timer(const Duration(seconds: 4), _connectUserOrderEvents);
   }
 
   @override
   void dispose() {
     _deliveredMonitorTimer?.cancel();
+    _wsReconnectTimer?.cancel();
+    _userEventsSub?.cancel();
+    _userEventsChannel?.sink.close();
     super.dispose();
   }
 
   Future<void> _checkDeliveredOrders() async {
     if (!AuthController.instance.isAuthenticated) return;
     try {
-      final orders = await _orderService.getMyOrders();
+      final orders = await _orderService.fetchMyOrdersOrThrow();
       if (!mounted) return;
+      final hasActiveOrder = orders.any((o) {
+        final s = o.status.toUpperCase();
+        return s == 'PENDING' ||
+            s == 'CONFIRMED' ||
+            s == 'PREPARING' ||
+            s == 'OUT_FOR_DELIVERY';
+      });
+      unawaited(
+        DeliveryAlertService.syncBackgroundMonitor(
+          hasActiveOrders: hasActiveOrder,
+        ),
+      );
       if (!_hasSeededOrderStatuses) {
         for (final order in orders) {
           final status = order.status.toUpperCase();
@@ -80,7 +138,6 @@ class _HomeScreenState extends State<HomeScreen> {
         if (nextStatus == 'DELIVERED' &&
             prevStatus != 'DELIVERED' &&
             DeliveryAlertService.markNotifiedIfNew(order.id)) {
-          unawaited(DeliveryAlertService.playDeliveredAlert());
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
@@ -438,6 +495,7 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
 
   List<Category> _categories = [];
   List<Branch> _branches = [];
+  List<Product> _allProducts = [];
   List<Product> _products = [];
   Branch? _selectedBranch;
   String _selectedCategory = 'All';
@@ -463,51 +521,89 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
     super.dispose();
   }
 
+  List<Product> _applyLocalFilters(List<Product> source) {
+    final query = _searchQuery.trim().toLowerCase();
+    return source.where((p) {
+      final matchesCategory =
+          _selectedCategory == 'All' || p.category == _selectedCategory;
+      if (!matchesCategory) return false;
+      if (query.isEmpty) return true;
+      final nameMatch = p.name.toLowerCase().contains(query);
+      final descMatch = p.description.toLowerCase().contains(query);
+      return nameMatch || descMatch;
+    }).toList();
+  }
+
+  void _applyBootstrapData(CatalogBootstrapData data) {
+    _categories = [
+      Category(name: 'All', nameKhmer: 'ទាំងអស់', iconName: 'Layers'),
+      ...data.categories.where((category) => category.name != 'All'),
+    ];
+    _branches = data.branches;
+    if (_branches.isNotEmpty && _selectedBranch == null) {
+      _selectedBranch = _branches.first;
+    }
+    _allProducts = data.products;
+    _products = _applyLocalFilters(_allProducts);
+  }
+
   Future<void> _loadData() async {
     _searchDebounce?.cancel();
     final requestVersion = ++_requestVersion;
-    setState(() {
-      _isLoading = true;
-      _isFiltering = false;
-      _loadError = null;
-    });
+
+    // 1. Instant stale-while-revalidate render from local cache (0ms)
+    try {
+      final cached = await _productService.getCachedBootstrap();
+      if (cached != null && mounted && requestVersion == _requestVersion) {
+        setState(() {
+          _applyBootstrapData(cached);
+          _isLoading = false;
+          _isFiltering = false;
+          _loadError = null;
+        });
+      }
+    } catch (_) {}
+
+    if (_allProducts.isEmpty && mounted) {
+      setState(() {
+        _isLoading = true;
+        _isFiltering = false;
+        _loadError = null;
+      });
+    }
 
     try {
-      final results = await Future.wait<dynamic>([
-        _productService.getCategories(),
-        _productService.getBranches(),
-        _productService.getProducts(
-          category: _selectedCategory,
-          search: _searchQuery,
-        ),
-      ]);
+      final fresh = await _productService.fetchCatalogBootstrap();
       if (!mounted || requestVersion != _requestVersion) return;
 
-      final categories = results[0] as List<Category>;
-      final branches = results[1] as List<Branch>;
-      final products = results[2] as List<Product>;
       setState(() {
-        _categories = [
-          Category(name: 'All', nameKhmer: 'ទាំងអស់', iconName: 'Layers'),
-          ...categories.where((category) => category.name != 'All'),
-        ];
-        _branches = branches;
-        if (_branches.isNotEmpty && _selectedBranch == null) {
-          _selectedBranch = _branches.first;
-        }
-        _products = products;
+        _applyBootstrapData(fresh);
         _isLoading = false;
+        _isFiltering = false;
+        _loadError = null;
       });
     } catch (error) {
       if (!mounted || requestVersion != _requestVersion) return;
       setState(() {
-        _loadError = error.toString();
+        if (_allProducts.isEmpty) {
+          _loadError = error.toString();
+        }
         _isLoading = false;
+        _isFiltering = false;
       });
     }
   }
 
   Future<void> _filterProducts() async {
+    if (_allProducts.isNotEmpty) {
+      setState(() {
+        _products = _applyLocalFilters(_allProducts);
+        _isLoading = false;
+        _isFiltering = false;
+        _loadError = null;
+      });
+      return;
+    }
     final requestVersion = ++_requestVersion;
     setState(() {
       _isFiltering = true;
@@ -801,12 +897,17 @@ class _HomeFeedViewState extends State<_HomeFeedView> {
             CircleAvatar(
               radius: 18,
               backgroundColor: const Color(0xFFE0F2FE),
-              backgroundImage: user?.avatarUrl != null
+              backgroundImage: (user?.avatarUrl ?? '').isNotEmpty
                   ? NetworkImage(user!.avatarUrl!)
                   : null,
-              child: user?.avatarUrl == null
+              onBackgroundImageError: (user?.avatarUrl ?? '').isNotEmpty
+                  ? (_, __) {}
+                  : null,
+              child: (user?.avatarUrl ?? '').isEmpty
                   ? Text(
-                      user?.displayName.substring(0, 1).toUpperCase() ?? 'U',
+                      (user?.displayName.trim().isNotEmpty ?? false)
+                          ? user!.displayName.trim().substring(0, 1).toUpperCase()
+                          : 'U',
                       style: const TextStyle(
                           color: AppColors.primary,
                           fontWeight: FontWeight.bold),

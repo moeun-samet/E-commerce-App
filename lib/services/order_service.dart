@@ -90,17 +90,34 @@ class OrderService {
     }
   }
 
+  Future<List<Order>> getCachedMyOrders() async {
+    final storage = await StorageService.getInstance();
+    final cached = storage.getMyOrdersCache();
+    if (cached == null) return [];
+    return cached
+        .whereType<Map<String, dynamic>>()
+        .map(Order.fromJson)
+        .toList();
+  }
+
+  // Get Order History for the authenticated user (throws on network/auth error)
+  Future<List<Order>> fetchMyOrdersOrThrow() async {
+    final response =
+        await _api.get(ApiConstants.myOrders, requiresAuth: true);
+    if (response is List) {
+      final storage = await StorageService.getInstance();
+      await storage.saveMyOrdersCache(response);
+      return response
+          .map((json) => Order.fromJson(json as Map<String, dynamic>))
+          .toList();
+    }
+    return [];
+  }
+
   // Get Order History for the authenticated user
   Future<List<Order>> getMyOrders() async {
     try {
-      final response =
-          await _api.get(ApiConstants.myOrders, requiresAuth: true);
-      if (response is List) {
-        return response
-            .map((json) => Order.fromJson(json as Map<String, dynamic>))
-            .toList();
-      }
-      return [];
+      return await fetchMyOrdersOrThrow();
     } catch (_) {
       return [];
     }
@@ -131,6 +148,14 @@ class OrderService {
   }
 
   Future<WebSocketChannel> connectToOrderEvents(int orderId) async {
+    return _connectWebSocket('/orders/ws/$orderId');
+  }
+
+  Future<WebSocketChannel> connectToUserOrderEvents() async {
+    return _connectWebSocket('/orders/ws/my');
+  }
+
+  Future<WebSocketChannel> _connectWebSocket(String relativePath) async {
     final storage = await StorageService.getInstance();
     final token = storage.getToken();
     if (token == null || token.isEmpty) {
@@ -140,7 +165,7 @@ class OrderService {
     final apiUri = Uri.parse(ApiConstants.baseUrl);
     final socketUri = apiUri.replace(
       scheme: apiUri.scheme == 'https' ? 'wss' : 'ws',
-      path: '${apiUri.path}/orders/ws/$orderId',
+      path: '${apiUri.path}$relativePath',
     );
     final channel = WebSocketChannel.connect(socketUri);
     try {

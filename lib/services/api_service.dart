@@ -1,5 +1,4 @@
 // Backward compatibility shim for legacy ApiService callers
-import 'auth_service.dart';
 import 'order_service.dart';
 import 'product_service.dart';
 import '../models/order_model.dart';

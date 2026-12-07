@@ -7,6 +7,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/storage/storage_service.dart';
 import '../../models/discount_card_model.dart';
+import '../../services/delivery_alert_service.dart';
 import '../../services/discount_card_service.dart';
 import '../../services/order_service.dart';
 import '../../state/app_settings_controller.dart';
@@ -148,12 +149,12 @@ class _CartScreenState extends State<CartScreen> {
     if (!mounted || location == null) return;
 
     setState(() => _deliveryLocation = location);
-    await _saveDeliveryInfo();
+    unawaited(_saveDeliveryInfo());
   }
 
   Future<void> _clearDeliveryLocation() async {
     setState(() => _deliveryLocation = null);
-    await _saveDeliveryInfo();
+    unawaited(_saveDeliveryInfo());
   }
 
   void _scheduleDeliveryInfoSave() {
@@ -215,7 +216,7 @@ class _CartScreenState extends State<CartScreen> {
       return;
     }
 
-    await _saveDeliveryInfo();
+    unawaited(_saveDeliveryInfo());
 
     if (_paymentMethod == 'QR Code (KHQR)') {
       final paid = await _showQrPaymentModal(cart.grandTotal);
@@ -241,6 +242,9 @@ class _CartScreenState extends State<CartScreen> {
 
       if (orderId != null) {
         cart.clearCart();
+        unawaited(
+          DeliveryAlertService.syncBackgroundMonitor(hasActiveOrders: true),
+        );
         unawaited(_loadMyDiscountCards());
         Navigator.push(
           context,

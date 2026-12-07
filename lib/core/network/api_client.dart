@@ -14,6 +14,12 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
+Future<void> Function()? _onUnauthorizedCallback;
+
+void setApiUnauthorizedHandler(Future<void> Function()? handler) {
+  _onUnauthorizedCallback = handler;
+}
+
 class ApiClient {
   static final ApiClient _instance = ApiClient._internal();
   factory ApiClient() => _instance;
@@ -200,8 +206,11 @@ class ApiClient {
     }
 
     if (response.statusCode == 401) {
-      // Invalidate stored token if unauthorized
+      // Invalidate stored token and notify auth controller if unauthorized
       StorageService.getInstance().then((s) => s.clearToken());
+      if (_onUnauthorizedCallback != null) {
+        unawaited(_onUnauthorizedCallback!());
+      }
     }
 
     throw ApiException(errorMessage, response.statusCode);

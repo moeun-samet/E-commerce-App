@@ -117,6 +117,12 @@ class CartController extends ChangeNotifier {
 
   void _recalculateDiscount() {
     if (_selectedDiscountCard != null) {
+      if (!_selectedDiscountCard!.isEligible(subtotal)) {
+        _selectedDiscountCard = null;
+        _promoCode = null;
+        _promoDiscount = 0.0;
+        return;
+      }
       _promoDiscount = _selectedDiscountCard!.computeDiscount(subtotal);
       return;
     }

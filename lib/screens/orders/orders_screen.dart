@@ -29,7 +29,20 @@ class _OrdersScreenState extends State<OrdersScreen> {
   }
 
   Future<void> _loadOrders() async {
-    setState(() => _isLoading = true);
+    try {
+      final cached = await _orderService.getCachedMyOrders();
+      if (cached.isNotEmpty && mounted) {
+        setState(() {
+          _orders = cached;
+          _isLoading = false;
+        });
+      }
+    } catch (_) {}
+
+    if (_orders.isEmpty && mounted) {
+      setState(() => _isLoading = true);
+    }
+
     final list = await _orderService.getMyOrders();
     if (mounted) {
       setState(() {

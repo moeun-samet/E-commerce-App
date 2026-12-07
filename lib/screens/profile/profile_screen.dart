@@ -736,15 +736,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         child: CircleAvatar(
                           radius: 32,
                           backgroundColor: const Color(0xFFE0F2FE),
-                          backgroundImage: user?.avatarUrl != null
+                          backgroundImage: (user?.avatarUrl ?? '').isNotEmpty
                               ? NetworkImage(user!.avatarUrl!)
                               : null,
-                          child: user?.avatarUrl == null
+                          onBackgroundImageError:
+                              (user?.avatarUrl ?? '').isNotEmpty
+                                  ? (_, __) {}
+                                  : null,
+                          child: (user?.avatarUrl ?? '').isEmpty
                               ? Text(
-                                  user?.displayName
+                                  (user?.displayName.trim().isNotEmpty ?? false)
+                                      ? user!.displayName
+                                          .trim()
                                           .substring(0, 1)
-                                          .toUpperCase() ??
-                                      'U',
+                                          .toUpperCase()
+                                      : 'U',
                                   style: const TextStyle(
                                     fontSize: 24,
                                     fontWeight: FontWeight.bold,

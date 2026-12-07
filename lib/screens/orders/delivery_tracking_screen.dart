@@ -65,7 +65,6 @@ class _DeliveryTrackingScreenState extends State<DeliveryTrackingScreen> {
           _isLoading = false;
         });
         if (shouldAlertDelivered) {
-          unawaited(DeliveryAlertService.playDeliveredAlert());
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(

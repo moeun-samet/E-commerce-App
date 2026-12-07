@@ -66,6 +66,11 @@ class _DriverScreenState extends State<DriverScreen>
     });
     try {
       final orders = await _orderService.getAssignedDriverOrders();
+      if (!mounted) return;
+      if (_activeOrderId != null &&
+          !orders.any((o) => o.id == _activeOrderId)) {
+        await _stopLocationUpdates();
+      }
       if (mounted) {
         setState(() {
           _orders = orders;
@@ -213,6 +218,7 @@ class _DriverScreenState extends State<DriverScreen>
   }
 
   Future<void> _logout() async {
+    await _stopLocationUpdates();
     await AuthController.instance.logout();
     if (!mounted) return;
     Navigator.pushAndRemoveUntil(

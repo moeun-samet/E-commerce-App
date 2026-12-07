@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
+import '../core/network/api_client.dart';
 import '../core/storage/storage_service.dart';
 import '../models/user_model.dart';
 import '../services/auth_service.dart';
+import '../services/delivery_alert_service.dart';
 
 class AuthController extends ChangeNotifier {
   static final AuthController instance = AuthController._internal();
@@ -26,6 +28,11 @@ class AuthController extends ChangeNotifier {
 
   // Initialize Auth state from stored preferences
   Future<void> initialize() async {
+    setApiUnauthorizedHandler(() async {
+      if (_token != null || _currentUser != null) {
+        await logout();
+      }
+    });
     _isLoading = true;
     notifyListeners();
 
@@ -133,6 +140,7 @@ class AuthController extends ChangeNotifier {
 
   // Logout
   Future<void> logout() async {
+    await DeliveryAlertService.clearSessionHistory();
     await _authService.logout();
     _token = null;
     _currentUser = null;

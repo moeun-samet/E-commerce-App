@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +8,7 @@ import '../../core/constants/app_colors.dart';
 import '../../state/auth_controller.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
+import '../../widgets/google_web_button.dart';
 import '../../widgets/liquid_glass.dart';
 import '../../widgets/server_status_pill.dart';
 import '../role_home_screen.dart';
@@ -36,8 +38,39 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isLoading = false;
   bool _isGoogleLoading = false;
 
+  late final GoogleSignIn _googleSignIn;
+  StreamSubscription<GoogleSignInAccount?>? _googleAuthSub;
+
+  @override
+  void initState() {
+    super.initState();
+    _googleSignIn = GoogleSignIn(
+      clientId: kIsWeb ? ApiConstants.googleClientId : null,
+      serverClientId: kIsWeb ? null : ApiConstants.googleClientId,
+      scopes: const ['email', 'profile'],
+    );
+    if (kIsWeb) {
+      _googleAuthSub = _googleSignIn.onCurrentUserChanged.listen(
+        (account) {
+          if (account != null) {
+            _completeGoogleLoginWithAccount(account);
+          }
+        },
+        onError: (Object err) {
+          if (!mounted) return;
+          setState(() => _isGoogleLoading = false);
+          _showError('Google Sign-In មិនបានជោគជ័យ៖ $err');
+        },
+      );
+      if (!AuthController.instance.isAuthenticated) {
+        _googleSignIn.signOut().catchError((_) => null);
+      }
+    }
+  }
+
   @override
   void dispose() {
+    _googleAuthSub?.cancel();
     _loginEmailController.dispose();
     _loginPasswordController.dispose();
     _regNameController.dispose();
@@ -110,27 +143,12 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  Future<void> _handleGoogleSignIn() async {
-    if (_isLoading || _isGoogleLoading) return;
-    setState(() => _isGoogleLoading = true);
+  Future<void> _completeGoogleLoginWithAccount(
+      GoogleSignInAccount account) async {
+    if (_isGoogleLoading) return;
+    if (mounted) setState(() => _isGoogleLoading = true);
+
     try {
-      final googleSignIn = GoogleSignIn(
-        clientId: kIsWeb ? ApiConstants.googleClientId : null,
-        serverClientId: kIsWeb ? null : ApiConstants.googleClientId,
-        scopes: const ['email', 'profile'],
-      );
-      if (!kIsWeb) {
-        try {
-          await googleSignIn.signOut();
-        } catch (_) {}
-      }
-
-      final account = await googleSignIn.signIn();
-      if (account == null) {
-        if (mounted) setState(() => _isGoogleLoading = false);
-        return;
-      }
-
       final auth = await account.authentication;
       final token = (auth.idToken != null && auth.idToken!.isNotEmpty)
           ? auth.idToken
@@ -139,9 +157,10 @@ class _LoginScreenState extends State<LoginScreen> {
         throw Exception('មិនអាចទទួលបាន Google Token បានទេ។');
       }
 
-      final success = await AuthController.instance.loginWithGoogle(token);
+      final success = await AuthController.instance
+          .loginWithGoogle(token)
+          .timeout(const Duration(seconds: 25));
       if (!mounted) return;
-      setState(() => _isGoogleLoading = false);
 
       if (success) {
         Navigator.pushReplacement(
@@ -149,9 +168,46 @@ class _LoginScreenState extends State<LoginScreen> {
           MaterialPageRoute(builder: (_) => const RoleHomeScreen()),
         );
       } else {
+        if (kIsWeb) {
+          try {
+            await _googleSignIn.signOut();
+          } catch (_) {}
+        }
         _showError(AuthController.instance.errorMessage ??
             'ការចូលដោយ Google មានបញ្ហា សូមសាកល្បងម្ដងទៀត');
       }
+    } catch (error) {
+      if (kIsWeb) {
+        try {
+          await _googleSignIn.signOut();
+        } catch (_) {}
+      }
+      if (!mounted) return;
+      _showError(
+        'Google Sign-In មិនបានជោគជ័យ៖ ${error.toString().replaceFirst('Exception: ', '')}',
+      );
+    } finally {
+      if (mounted) setState(() => _isGoogleLoading = false);
+    }
+  }
+
+  Future<void> _handleGoogleSignIn() async {
+    if (_isLoading || _isGoogleLoading) return;
+    setState(() => _isGoogleLoading = true);
+    try {
+      try {
+        await _googleSignIn.signOut();
+      } catch (_) {}
+
+      final account = await _googleSignIn.signIn();
+      if (account == null) {
+        if (mounted) setState(() => _isGoogleLoading = false);
+        return;
+      }
+
+      // Reset flag before delegating so _completeGoogleLoginWithAccount runs cleanly
+      if (mounted) setState(() => _isGoogleLoading = false);
+      await _completeGoogleLoginWithAccount(account);
     } on PlatformException catch (error) {
       if (!mounted) return;
       setState(() => _isGoogleLoading = false);
@@ -338,63 +394,81 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // Google Sign-In Liquid Glass Button
-                LiquidGlassEntrance(
-                  index: 4,
-                  child: LiquidGlassContainer(
-                    borderRadius: 20,
-                    blurSigma: 20,
-                    child: Material(
-                      color: Colors.transparent,
-                      borderRadius: BorderRadius.circular(20),
-                      child: InkWell(
+                // Google Sign-In Button (Official GIS renderButton on Web, Liquid Glass on Mobile)
+                if (kIsWeb && !_isGoogleLoading)
+                  LiquidGlassEntrance(
+                    index: 4,
+                    child: LiquidGlassContainer(
+                      borderRadius: 20,
+                      blurSigma: 20,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 10),
+                      child: SizedBox(
+                        height: 44,
+                        child: buildWebGoogleSignInButton(
+                          isDark:
+                              Theme.of(context).brightness == Brightness.dark,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  LiquidGlassEntrance(
+                    index: 4,
+                    child: LiquidGlassContainer(
+                      borderRadius: 20,
+                      blurSigma: 20,
+                      child: Material(
+                        color: Colors.transparent,
                         borderRadius: BorderRadius.circular(20),
-                        onTap: busy ? null : _handleGoogleSignIn,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 14,
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              if (_isGoogleLoading) ...[
-                                const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.2,
-                                    color: AppColors.primary,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(20),
+                          onTap: (busy || kIsWeb) ? null : _handleGoogleSignIn,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 14,
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                if (_isGoogleLoading) ...[
+                                  const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.2,
+                                      color: AppColors.primary,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: 12),
-                                const Text(
-                                  'កំពុងភ្ជាប់គណនី Google...',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.textPrimary,
+                                  const SizedBox(width: 12),
+                                  const Text(
+                                    'កំពុងភ្ជាប់គណនី Google...',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.textPrimary,
+                                    ),
                                   ),
-                                ),
-                              ] else ...[
-                                const _GoogleLogoBadge(),
-                                const SizedBox(width: 12),
-                                const Text(
-                                  'បន្តជាមួយ Google',
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.textPrimary,
+                                ] else ...[
+                                  const _GoogleLogoBadge(),
+                                  const SizedBox(width: 12),
+                                  const Text(
+                                    'បន្តជាមួយ Google',
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.textPrimary,
+                                    ),
                                   ),
-                                ),
+                                ],
                               ],
-                            ],
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
               ],
             ),
               ),

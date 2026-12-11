@@ -963,22 +963,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                   )
-                : Column(
-                    children: [
-                      SizedBox(
-                        height: 184,
-                        child: PageView.builder(
-                          controller: _cardPageController,
-                          padEnds: false,
-                          itemCount: _discountCards.length,
-                          onPageChanged: (index) {
-                            setState(() => _activeCardIndex = index);
-                          },
-                          itemBuilder: (context, index) {
-                            final card = _discountCards[index];
-                            return Padding(
-                              padding: const EdgeInsets.only(right: 12),
-                              child: _WalletDiscountCard(
+                : LayoutBuilder(
+                    builder: (context, constraints) {
+                      final isWide = constraints.maxWidth >= 600;
+                      if (isWide) {
+                        return SizedBox(
+                          height: 184,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: _discountCards.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(width: 14),
+                            itemBuilder: (context, index) {
+                              final card = _discountCards[index];
+                              return _WalletDiscountCard(
                                 card: card,
                                 ownerName: user?.displayName ?? 'អតិថិជន',
                                 onCopyCode: () {
@@ -995,33 +993,79 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     ),
                                   );
                                 },
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                      if (_discountCards.length > 1) ...[
-                        const SizedBox(height: 10),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: List.generate(_discountCards.length, (i) {
-                            final active = i == _activeCardIndex;
-                            return AnimatedContainer(
-                              duration: const Duration(milliseconds: 220),
-                              margin: const EdgeInsets.symmetric(horizontal: 3),
-                              height: 7,
-                              width: active ? 22 : 7,
-                              decoration: BoxDecoration(
-                                color: active
-                                    ? const Color(0xFF1E3A5F)
-                                    : Colors.grey.withValues(alpha: 0.35),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                            );
-                          }),
-                        ),
-                      ],
-                    ],
+                              );
+                            },
+                          ),
+                        );
+                      }
+
+                      return Column(
+                        children: [
+                          SizedBox(
+                            height: 184,
+                            child: PageView.builder(
+                              controller: _cardPageController,
+                              padEnds: false,
+                              itemCount: _discountCards.length,
+                              onPageChanged: (index) {
+                                setState(() => _activeCardIndex = index);
+                              },
+                              itemBuilder: (context, index) {
+                                final card = _discountCards[index];
+                                return Padding(
+                                  padding: const EdgeInsets.only(right: 12),
+                                  child: _WalletDiscountCard(
+                                    card: card,
+                                    ownerName: user?.displayName ?? 'អតិថិជន',
+                                    onCopyCode: () {
+                                      Clipboard.setData(
+                                        ClipboardData(text: card.code),
+                                      );
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            'បានចម្លងលេខសម្ងាត់កាត "${card.code}"',
+                                          ),
+                                          behavior: SnackBarBehavior.floating,
+                                          duration: const Duration(seconds: 2),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                          if (_discountCards.length > 1) ...[
+                            const SizedBox(height: 10),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children:
+                                  List.generate(_discountCards.length, (i) {
+                                final active = i ==
+                                    (_activeCardIndex >= _discountCards.length
+                                        ? 0
+                                        : _activeCardIndex);
+                                return AnimatedContainer(
+                                  duration: const Duration(milliseconds: 220),
+                                  margin:
+                                      const EdgeInsets.symmetric(horizontal: 3),
+                                  height: 7,
+                                  width: active ? 22 : 7,
+                                  decoration: BoxDecoration(
+                                    color: active
+                                        ? const Color(0xFF1E3A5F)
+                                        : Colors.grey.withValues(alpha: 0.35),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                );
+                              }),
+                            ),
+                          ],
+                        ],
+                      );
+                    },
                   ),
             const SizedBox(height: 18),
 

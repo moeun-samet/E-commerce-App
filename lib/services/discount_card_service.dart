@@ -13,9 +13,18 @@ class DiscountCardService {
     if (response is! List) {
       throw ApiException('Unexpected discount cards response.');
     }
-    return response
+    final parsed = response
         .whereType<Map<String, dynamic>>()
         .map(DiscountCardModel.fromJson)
         .toList();
+    final seenTypes = <String>{};
+    final deduped = <DiscountCardModel>[];
+    for (final card in parsed) {
+      if (seenTypes.add(card.discountType)) {
+        deduped.add(card);
+        if (deduped.length >= 3) break;
+      }
+    }
+    return deduped;
   }
 }

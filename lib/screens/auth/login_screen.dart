@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/constants/app_colors.dart';
+import '../../services/device_location_service.dart';
 import '../../state/auth_controller.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
@@ -44,6 +45,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
+    DeviceLocationService.prewarm();
     _googleSignIn = GoogleSignIn(
       clientId: kIsWeb ? ApiConstants.googleClientId : null,
       serverClientId: kIsWeb ? null : ApiConstants.googleClientId,

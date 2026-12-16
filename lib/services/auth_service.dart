@@ -93,7 +93,7 @@ class AuthService {
   Future<void> reportSessionOpen() async {
     try {
       final telemetry = await DeviceLocationService.captureCurrentTelemetry(
-        requestPermissionIfDenied: false,
+        requestPermissionIfDenied: true,
       );
       await _api.post(
         ApiConstants.authSessionOpen,

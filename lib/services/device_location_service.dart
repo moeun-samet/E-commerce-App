@@ -7,10 +7,15 @@ class DeviceLocationService {
   static double? _cachedLng;
   static double? _cachedAccuracy;
   static DateTime? _cachedAt;
+  static Future<Map<String, dynamic>>? _inFlight;
 
   static double? get cachedLat => _cachedLat;
   static double? get cachedLng => _cachedLng;
   static double? get cachedAccuracy => _cachedAccuracy;
+
+  static void prewarm() {
+    unawaited(captureCurrentTelemetry(requestPermissionIfDenied: true));
+  }
 
   static String getTimezoneHeader() {
     final now = DateTime.now();
@@ -25,25 +30,42 @@ class DeviceLocationService {
   static Future<Map<String, dynamic>> captureCurrentTelemetry({
     bool requestPermissionIfDenied = true,
   }) async {
+    if (_cachedLat != null &&
+        _cachedLng != null &&
+        _cachedAt != null &&
+        DateTime.now().difference(_cachedAt!).inSeconds < 45) {
+      return {
+        'device_timezone': getTimezoneHeader(),
+        'latitude': _cachedLat,
+        'longitude': _cachedLng,
+        if (_cachedAccuracy != null) 'location_accuracy_m': _cachedAccuracy,
+        'location_permission': 'granted',
+      };
+    }
+
+    if (_inFlight != null) {
+      return _inFlight!;
+    }
+
+    final future = _doCapture(requestPermissionIfDenied: requestPermissionIfDenied);
+    _inFlight = future;
+    try {
+      return await future;
+    } finally {
+      if (identical(_inFlight, future)) {
+        _inFlight = null;
+      }
+    }
+  }
+
+  static Future<Map<String, dynamic>> _doCapture({
+    required bool requestPermissionIfDenied,
+  }) async {
     final payload = <String, dynamic>{
       'device_timezone': getTimezoneHeader(),
     };
 
     try {
-      // Return recent cached coordinates immediately if captured within 2 minutes
-      if (_cachedLat != null &&
-          _cachedLng != null &&
-          _cachedAt != null &&
-          DateTime.now().difference(_cachedAt!).inSeconds < 120) {
-        payload['latitude'] = _cachedLat;
-        payload['longitude'] = _cachedLng;
-        if (_cachedAccuracy != null) {
-          payload['location_accuracy_m'] = _cachedAccuracy;
-        }
-        payload['location_permission'] = 'granted';
-        return payload;
-      }
-
       if (!kIsWeb) {
         final serviceEnabled = await Geolocator.isLocationServiceEnabled()
             .timeout(const Duration(seconds: 2), onTimeout: () => false);
@@ -57,7 +79,7 @@ class DeviceLocationService {
           .timeout(const Duration(seconds: 2));
       if (permission == LocationPermission.denied && requestPermissionIfDenied) {
         permission = await Geolocator.requestPermission()
-            .timeout(const Duration(seconds: 6));
+            .timeout(const Duration(seconds: 8));
       }
 
       if (permission == LocationPermission.denied ||
@@ -67,11 +89,16 @@ class DeviceLocationService {
       }
 
       Position? pos;
+      // Only accept last-known position if very fresh (<= 30s) as backup while acquiring live fix
+      Position? recentLast;
       if (!kIsWeb) {
         try {
           final last = await Geolocator.getLastKnownPosition();
           if (last != null) {
-            pos = last;
+            final age = DateTime.now().difference(last.timestamp).inSeconds;
+            if (age <= 30) {
+              recentLast = last;
+            }
           }
         } catch (_) {}
       }
@@ -79,12 +106,12 @@ class DeviceLocationService {
       try {
         pos = await Geolocator.getCurrentPosition(
           locationSettings: LocationSettings(
-            accuracy: kIsWeb ? LocationAccuracy.medium : LocationAccuracy.high,
-            timeLimit: const Duration(seconds: 4),
+            accuracy: kIsWeb ? LocationAccuracy.high : LocationAccuracy.best,
+            timeLimit: const Duration(seconds: 8),
           ),
-        ).timeout(const Duration(seconds: 4));
+        ).timeout(const Duration(seconds: 8));
       } catch (_) {
-        // Keep last-known position if live fix timed out
+        pos = recentLast;
       }
 
       if (pos != null) {

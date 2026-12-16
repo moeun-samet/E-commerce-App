@@ -33,6 +33,7 @@ class ApiClient {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
       'X-Device-Tz': DeviceLocationService.getTimezoneHeader(),
+      'X-Device-Offset': '${DateTime.now().timeZoneOffset.inMinutes}',
     };
     if (DeviceLocationService.cachedLat != null &&
         DeviceLocationService.cachedLng != null) {

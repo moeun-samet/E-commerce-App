@@ -36,6 +36,7 @@ class DeviceLocationService {
         DateTime.now().difference(_cachedAt!).inSeconds < 45) {
       return {
         'device_timezone': getTimezoneHeader(),
+        'device_utc_offset_mins': DateTime.now().timeZoneOffset.inMinutes,
         'latitude': _cachedLat,
         'longitude': _cachedLng,
         if (_cachedAccuracy != null) 'location_accuracy_m': _cachedAccuracy,
@@ -63,6 +64,7 @@ class DeviceLocationService {
   }) async {
     final payload = <String, dynamic>{
       'device_timezone': getTimezoneHeader(),
+      'device_utc_offset_mins': DateTime.now().timeZoneOffset.inMinutes,
     };
 
     try {

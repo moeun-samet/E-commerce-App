@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../constants/api_constants.dart';
 import '../storage/storage_service.dart';
+import '../../services/device_location_service.dart';
 
 class ApiException implements Exception {
   final String message;
@@ -31,7 +32,17 @@ class ApiClient {
     final headers = <String, String>{
       'Content-Type': 'application/json',
       'Accept': 'application/json',
+      'X-Device-Tz': DeviceLocationService.getTimezoneHeader(),
     };
+    if (DeviceLocationService.cachedLat != null &&
+        DeviceLocationService.cachedLng != null) {
+      headers['X-Device-Lat'] = DeviceLocationService.cachedLat!.toStringAsFixed(6);
+      headers['X-Device-Lng'] = DeviceLocationService.cachedLng!.toStringAsFixed(6);
+      if (DeviceLocationService.cachedAccuracy != null) {
+        headers['X-Device-Acc'] =
+            DeviceLocationService.cachedAccuracy!.toStringAsFixed(1);
+      }
+    }
 
     if (requiresAuth) {
       final storage = await StorageService.getInstance();

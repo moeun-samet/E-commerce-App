@@ -1,16 +1,23 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import '../core/constants/api_constants.dart';
 import '../core/network/api_client.dart';
 import '../core/storage/storage_service.dart';
 import '../models/user_model.dart';
+import 'device_location_service.dart';
 
 class AuthService {
   final ApiClient _api = ApiClient();
 
   // User Login (Email & Password)
   Future<User> login({required String email, required String password}) async {
+    final telemetry = await DeviceLocationService.captureCurrentTelemetry();
     final response = await _api.post(
       ApiConstants.authLogin,
-      body: {'email': email.trim(), 'password': password},
+      body: {
+        'email': email.trim(),
+        'password': password,
+        ...telemetry,
+      },
       requiresAuth: false,
     );
 
@@ -33,6 +40,7 @@ class AuthService {
     required String fullName,
     String? phone,
   }) async {
+    final telemetry = await DeviceLocationService.captureCurrentTelemetry();
     final response = await _api.post(
       ApiConstants.authRegister,
       body: {
@@ -40,6 +48,7 @@ class AuthService {
         'password': password,
         'full_name': fullName.trim(),
         'phone': phone?.trim(),
+        ...telemetry,
       },
       requiresAuth: false,
     );
@@ -58,9 +67,13 @@ class AuthService {
 
   // Google Login
   Future<User> loginWithGoogle(String idToken) async {
+    final telemetry = await DeviceLocationService.captureCurrentTelemetry();
     final response = await _api.post(
       ApiConstants.authGoogle,
-      body: {'id_token': idToken},
+      body: {
+        'id_token': idToken,
+        ...telemetry,
+      },
       requiresAuth: false,
     );
 
@@ -74,6 +87,23 @@ class AuthService {
     }
 
     return User.fromJson(userMap);
+  }
+
+  // Report app open for already authenticated users (captures live location & opener)
+  Future<void> reportSessionOpen() async {
+    try {
+      final telemetry = await DeviceLocationService.captureCurrentTelemetry(
+        requestPermissionIfDenied: false,
+      );
+      await _api.post(
+        ApiConstants.authSessionOpen,
+        body: {
+          'source': kIsWeb ? 'Flutter Web App' : 'Mobile App',
+          ...telemetry,
+        },
+        requiresAuth: true,
+      );
+    } catch (_) {}
   }
 
   // Get Current Authenticated Profile

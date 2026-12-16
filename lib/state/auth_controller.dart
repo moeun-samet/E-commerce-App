@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../core/network/api_client.dart';
 import '../core/storage/storage_service.dart';
@@ -44,13 +45,14 @@ class AuthController extends ChangeNotifier {
       if (_token != null && userMap != null) {
         _currentUser = User.fromJson(userMap);
 
-        // Background profile validation
+        // Background profile validation + session open location tracking
         _authService.getMe().then((updatedUser) {
           if (updatedUser != null) {
             _currentUser = updatedUser;
             notifyListeners();
           }
         }).catchError((_) {});
+        unawaited(_authService.reportSessionOpen());
       }
     } catch (_) {
       _token = null;

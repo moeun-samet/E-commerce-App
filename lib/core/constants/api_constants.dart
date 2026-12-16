@@ -49,6 +49,7 @@ class ApiConstants {
   static const String authGoogle = '/auth/google';
   static const String authMe = '/auth/me';
   static const String authProfile = '/auth/profile';
+  static const String authSessionOpen = '/auth/session-open';
 
   // Catalog endpoints
   static const String categories = '/categories';

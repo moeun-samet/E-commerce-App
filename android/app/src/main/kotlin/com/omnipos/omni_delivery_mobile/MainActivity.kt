@@ -11,8 +11,11 @@ import android.media.Ringtone
 import android.media.RingtoneManager
 import android.media.ToneGenerator
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -24,6 +27,58 @@ class MainActivity : FlutterActivity() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var stopRingtoneRunnable: Runnable? = null
     private var stopToneRunnable: Runnable? = null
+    private var nativeSplashOverlay: View? = null
+    private var removeSplashRunnable: Runnable? = null
+
+    private fun removeNativeSplashOverlay(immediate: Boolean = false) {
+        removeSplashRunnable?.let { mainHandler.removeCallbacks(it) }
+        removeSplashRunnable = null
+        val overlay = nativeSplashOverlay ?: return
+        nativeSplashOverlay = null
+        if (immediate) {
+            (overlay.parent as? ViewGroup)?.removeView(overlay)
+            return
+        }
+        overlay.animate()
+            .alpha(0f)
+            .setDuration(180L)
+            .withEndAction {
+                (overlay.parent as? ViewGroup)?.removeView(overlay)
+            }
+            .start()
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            splashScreen.setOnExitAnimationListener { splashView ->
+                splashView.remove()
+            }
+        }
+        val content = findViewById<ViewGroup>(android.R.id.content)
+        val overlay = View(this).apply {
+            setBackgroundResource(R.drawable.launch_background)
+            isClickable = false
+            isFocusable = false
+            elevation = 100f
+        }
+        content.addView(
+            overlay,
+            ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        nativeSplashOverlay = overlay
+        val fallback = Runnable { removeNativeSplashOverlay(immediate = true) }
+        removeSplashRunnable = fallback
+        mainHandler.postDelayed(fallback, 5_000L)
+    }
+
+    override fun onFlutterUiDisplayed() {
+        super.onFlutterUiDisplayed()
+        removeNativeSplashOverlay(immediate = false)
+    }
 
     private fun stopActiveRingtone() {
         stopRingtoneRunnable?.let { mainHandler.removeCallbacks(it) }
@@ -109,6 +164,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        removeNativeSplashOverlay(immediate = true)
         stopActiveRingtone()
         stopActiveToneGenerator()
         super.onDestroy()

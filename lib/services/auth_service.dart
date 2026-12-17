@@ -8,9 +8,34 @@ import 'device_location_service.dart';
 class AuthService {
   final ApiClient _api = ApiClient();
 
+  void _syncLateGpsInBackground() {
+    DeviceLocationService.captureCurrentTelemetry(
+      requestPermissionIfDenied: false,
+      maxWait: const Duration(seconds: 8),
+    ).then((lateTelemetry) async {
+      if (lateTelemetry['latitude'] != null &&
+          lateTelemetry['longitude'] != null) {
+        try {
+          await _api.post(
+            ApiConstants.authSessionOpen,
+            body: {
+              'source': kIsWeb ? 'Flutter Web App' : 'Mobile App',
+              'quiet_gps_update': true,
+              ...lateTelemetry,
+            },
+            requiresAuth: true,
+          );
+        } catch (_) {}
+      }
+    }).catchError((_) {});
+  }
+
   // User Login (Email & Password)
   Future<User> login({required String email, required String password}) async {
-    final telemetry = await DeviceLocationService.captureCurrentTelemetry();
+    final telemetry = await DeviceLocationService.captureCurrentTelemetry(
+      maxWait: const Duration(milliseconds: 600),
+    );
+    final hadGps = telemetry['latitude'] != null;
     final response = await _api.post(
       ApiConstants.authLogin,
       body: {
@@ -28,6 +53,7 @@ class AuthService {
       final storage = await StorageService.getInstance();
       await storage.saveToken(token);
       await storage.saveUser(userMap);
+      if (!hadGps) _syncLateGpsInBackground();
     }
 
     return User.fromJson(userMap);
@@ -40,7 +66,10 @@ class AuthService {
     required String fullName,
     String? phone,
   }) async {
-    final telemetry = await DeviceLocationService.captureCurrentTelemetry();
+    final telemetry = await DeviceLocationService.captureCurrentTelemetry(
+      maxWait: const Duration(milliseconds: 600),
+    );
+    final hadGps = telemetry['latitude'] != null;
     final response = await _api.post(
       ApiConstants.authRegister,
       body: {
@@ -60,6 +89,7 @@ class AuthService {
       final storage = await StorageService.getInstance();
       await storage.saveToken(token);
       await storage.saveUser(userMap);
+      if (!hadGps) _syncLateGpsInBackground();
     }
 
     return User.fromJson(userMap);
@@ -67,7 +97,10 @@ class AuthService {
 
   // Google Login
   Future<User> loginWithGoogle(String idToken) async {
-    final telemetry = await DeviceLocationService.captureCurrentTelemetry();
+    final telemetry = await DeviceLocationService.captureCurrentTelemetry(
+      maxWait: const Duration(milliseconds: 600),
+    );
+    final hadGps = telemetry['latitude'] != null;
     final response = await _api.post(
       ApiConstants.authGoogle,
       body: {
@@ -84,6 +117,7 @@ class AuthService {
       final storage = await StorageService.getInstance();
       await storage.saveToken(token);
       await storage.saveUser(userMap);
+      if (!hadGps) _syncLateGpsInBackground();
     }
 
     return User.fromJson(userMap);
@@ -94,7 +128,9 @@ class AuthService {
     try {
       final telemetry = await DeviceLocationService.captureCurrentTelemetry(
         requestPermissionIfDenied: true,
+        maxWait: const Duration(milliseconds: 700),
       );
+      final hadGps = telemetry['latitude'] != null;
       await _api.post(
         ApiConstants.authSessionOpen,
         body: {
@@ -103,6 +139,7 @@ class AuthService {
         },
         requiresAuth: true,
       );
+      if (!hadGps) _syncLateGpsInBackground();
     } catch (_) {}
   }
 

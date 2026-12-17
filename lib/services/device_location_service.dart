@@ -29,6 +29,7 @@ class DeviceLocationService {
 
   static Future<Map<String, dynamic>> captureCurrentTelemetry({
     bool requestPermissionIfDenied = true,
+    Duration maxWait = const Duration(seconds: 8),
   }) async {
     if (_cachedLat != null &&
         _cachedLng != null &&
@@ -45,18 +46,38 @@ class DeviceLocationService {
     }
 
     if (_inFlight != null) {
+      if (maxWait < const Duration(seconds: 4)) {
+        return _inFlight!.timeout(
+          maxWait,
+          onTimeout: () => {
+            'device_timezone': getTimezoneHeader(),
+            'device_utc_offset_mins': DateTime.now().timeZoneOffset.inMinutes,
+            'location_permission': 'pending',
+          },
+        );
+      }
       return _inFlight!;
     }
 
     final future = _doCapture(requestPermissionIfDenied: requestPermissionIfDenied);
     _inFlight = future;
-    try {
-      return await future;
-    } finally {
+    future.whenComplete(() {
       if (identical(_inFlight, future)) {
         _inFlight = null;
       }
+    });
+
+    if (maxWait < const Duration(seconds: 8)) {
+      return future.timeout(
+        maxWait,
+        onTimeout: () => {
+          'device_timezone': getTimezoneHeader(),
+          'device_utc_offset_mins': DateTime.now().timeZoneOffset.inMinutes,
+          'location_permission': 'pending',
+        },
+      );
     }
+    return await future;
   }
 
   static Future<Map<String, dynamic>> _doCapture({
